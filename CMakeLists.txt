@@ -233,7 +233,6 @@ target_sources(
     nplex-cpp
     PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/deps/base64.hpp
-    ${CMAKE_CURRENT_LIST_DIR}/deps/cppcrc.h
     ${CMAKE_CURRENT_LIST_DIR}/deps/cqueue.hpp
     ${CMAKE_CURRENT_LIST_DIR}/deps/cstring.hpp
     ${CMAKE_CURRENT_LIST_DIR}/deps/match.c

@@ -25,6 +25,7 @@ target_sources(
     ${CMAKE_CURRENT_LIST_DIR}/schema_test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/store_test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/match_test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/utils_test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/addr_test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/main.cpp
 )

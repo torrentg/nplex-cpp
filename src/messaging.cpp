@@ -3,7 +3,6 @@
 #include "transaction_impl.hpp"
 #include "buildinfo.hpp"
 #include "utils.hpp"
-#include "cppcrc.h"
 #include "utf8.h"
 #include <cassert>
 
@@ -21,9 +20,9 @@ nplex::output_msg_t::output_msg_t(DetachedBuffer &&msg) : content(std::move(msg)
 
     metadata = htonl(0); // not-compressed
 
-    checksum = CRC32::CRC32::calc(reinterpret_cast<const std::uint8_t *>(&len), sizeof(len));
-    checksum = CRC32::CRC32::calc(reinterpret_cast<const std::uint8_t *>(&metadata), sizeof(metadata), checksum);
-    checksum = CRC32::CRC32::calc(reinterpret_cast<const std::uint8_t *>(content.data()), content.size(), checksum);
+    checksum = crc32(reinterpret_cast<const char *>(&len), sizeof(len));
+    checksum = crc32(reinterpret_cast<const char *>(&metadata), sizeof(metadata), checksum);
+    checksum = crc32(reinterpret_cast<const char *>(content.data()), content.size(), checksum);
     checksum = htonl(checksum);
 
     buf[0] = uv_buf_init(reinterpret_cast<char *>(&len), sizeof(len));
@@ -45,7 +44,7 @@ const nplex::msgs::Message * nplex::parse_network_msg(const char *ptr, size_t le
 
     std::uint32_t checksum = ntohl_ptr(ptr + len - sizeof(std::uint32_t));
 
-    if (checksum != CRC32::CRC32::calc(reinterpret_cast<const std::uint8_t *>(ptr), len - sizeof(std::uint32_t)))
+    if (checksum != crc32(ptr, len - sizeof(std::uint32_t)))
         return nullptr;
 
     ptr += 2 * sizeof(std::uint32_t);
