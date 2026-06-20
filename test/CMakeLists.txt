@@ -43,7 +43,6 @@ target_link_libraries(
     "$<$<STREQUAL:${ENABLE_COVERAGE},ON>:-lgcov>"
     Threads::Threads
     nplex-cpp
-    libuv::uv
     fmt::fmt
     flatbuffers::flatbuffers_shared
 )

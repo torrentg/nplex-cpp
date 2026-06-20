@@ -22,6 +22,8 @@ namespace {
         memcpy(ptr, msg->content.data(), msg->content.size());
         ptr += msg->content.size();
         memcpy(ptr, &msg->checksum, sizeof(msg->checksum));
+        ptr += sizeof(msg->checksum);
+        memcpy(ptr, &msg->delimiter, sizeof(msg->delimiter));
 
         return ret;
     }

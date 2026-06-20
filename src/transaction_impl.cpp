@@ -181,7 +181,7 @@ bool nplex::transaction_impl::upsert_internal(const char *key, const std::string
     if (it_tx != m_items.end())
     {
         if (m_user && !m_user->is_authorized(CRUD_UPDATE, it_tx->first))
-            throw nplex_exception("not authorized to update key {}", it_tx->first);
+            throw nplex_exception("not authorized to update key {}", it_tx->first.view());
 
         if (std::get<action_e>(it_tx->second) == action_e::SNAPSHOT)
             m_dirty = true;
@@ -244,7 +244,7 @@ bool nplex::transaction_impl::remove(const key_t &key)
         throw nplex_exception("Transaction is not open");
 
     if (m_user && !m_user->is_authorized(CRUD_DELETE, key))
-        throw nplex_exception("not authorized to delete key {}", key);
+        throw nplex_exception("not authorized to delete key {}", key.view());
 
     std::lock_guard<decltype(m_mutex_items)> lock_items(m_mutex_items);
 

@@ -9,8 +9,8 @@
 // Ensure the included flatbuffers.h is the same version as when this file was
 // generated, otherwise it may not be compatible.
 static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
-              FLATBUFFERS_VERSION_MINOR == 2 &&
-              FLATBUFFERS_VERSION_REVISION == 10,
+              FLATBUFFERS_VERSION_MINOR == 12 &&
+              FLATBUFFERS_VERSION_REVISION == 19,
              "Non-compatible flatbuffers version included");
 
 namespace nplex {
@@ -530,8 +530,10 @@ struct MsgContentUnion {
   }
 };
 
-bool VerifyMsgContent(::flatbuffers::Verifier &verifier, const void *obj, MsgContent type);
-bool VerifyMsgContentVector(::flatbuffers::Verifier &verifier, const ::flatbuffers::Vector<::flatbuffers::Offset<void>> *values, const ::flatbuffers::Vector<MsgContent> *types);
+template <bool B = false>
+bool VerifyMsgContent(::flatbuffers::VerifierTemplate<B> &verifier, const void *obj, MsgContent type);
+template <bool B = false>
+bool VerifyMsgContentVector(::flatbuffers::VerifierTemplate<B> &verifier, const ::flatbuffers::Vector<::flatbuffers::Offset<void>> *values, const ::flatbuffers::Vector<MsgContent> *types);
 
 enum class SubmitCode : int8_t {
   ACCEPTED = 0,
@@ -610,7 +612,8 @@ struct Acl FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   uint8_t mode() const {
     return GetField<uint8_t>(VT_MODE, 0);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffsetRequired(verifier, VT_PATTERN) &&
            verifier.VerifyString(pattern()) &&
@@ -687,7 +690,8 @@ struct KeepAlivePush FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   uint64_t crev() const {
     return GetField<uint64_t>(VT_CREV, 0);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
            verifier.EndTable();
@@ -750,7 +754,8 @@ struct KeyValue FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::Vector<uint8_t> *value() const {
     return GetPointer<const ::flatbuffers::Vector<uint8_t> *>(VT_VALUE);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffsetRequired(verifier, VT_KEY) &&
            verifier.VerifyString(key()) &&
@@ -845,7 +850,8 @@ struct LoginRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::String *password() const {
     return GetPointer<const ::flatbuffers::String *>(VT_PASSWORD);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint32_t>(verifier, VT_SCHEMA, 4) &&
@@ -980,7 +986,8 @@ struct LoginResponse FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Acl>> *permissions() const {
     return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Acl>> *>(VT_PERMISSIONS);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<int8_t>(verifier, VT_CODE, 1) &&
@@ -1155,10 +1162,11 @@ struct Message FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const nplex::msgs::KeepAlivePush *content_as_KEEPALIVE_PUSH() const {
     return content_type() == nplex::msgs::MsgContent::KEEPALIVE_PUSH ? static_cast<const nplex::msgs::KeepAlivePush *>(content()) : nullptr;
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint8_t>(verifier, VT_CONTENT_TYPE, 1) &&
-           VerifyOffset(verifier, VT_CONTENT) &&
+           VerifyOffsetRequired(verifier, VT_CONTENT) &&
            VerifyMsgContent(verifier, content(), content_type()) &&
            verifier.EndTable();
   }
@@ -1244,6 +1252,7 @@ struct MessageBuilder {
   ::flatbuffers::Offset<Message> Finish() {
     const auto end = fbb_.EndTable(start_);
     auto o = ::flatbuffers::Offset<Message>(end);
+    fbb_.Required(o, Message::VT_CONTENT);
     return o;
   }
 };
@@ -1285,7 +1294,8 @@ struct PingRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::String *payload() const {
     return GetPointer<const ::flatbuffers::String *>(VT_PAYLOAD);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyOffset(verifier, VT_PAYLOAD) &&
@@ -1371,7 +1381,8 @@ struct PingResponse FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::String *payload() const {
     return GetPointer<const ::flatbuffers::String *>(VT_PAYLOAD);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
@@ -1475,7 +1486,8 @@ struct Session FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   uint64_t until() const {
     return GetField<uint64_t>(VT_UNTIL, 0);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffsetRequired(verifier, VT_USER) &&
            verifier.VerifyString(user()) &&
@@ -1593,7 +1605,8 @@ struct SessionsPush FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const nplex::msgs::Session *session() const {
     return GetPointer<const nplex::msgs::Session *>(VT_SESSION);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
@@ -1670,7 +1683,8 @@ struct SessionsRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool stream() const {
     return GetField<uint8_t>(VT_STREAM, 0) != 0;
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint8_t>(verifier, VT_STREAM, 1) &&
@@ -1748,7 +1762,8 @@ struct SessionsResponse FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Session>> *sessions() const {
     return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Session>> *>(VT_SESSIONS);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
@@ -1842,7 +1857,8 @@ struct Snapshot FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Update>> *updates() const {
     return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Update>> *>(VT_UPDATES);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_REV, 8) &&
            VerifyOffset(verifier, VT_UPDATES) &&
@@ -1924,7 +1940,8 @@ struct SnapshotRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   uint64_t rev() const {
     return GetField<uint64_t>(VT_REV, 0);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint64_t>(verifier, VT_REV, 8) &&
@@ -2012,7 +2029,8 @@ struct SnapshotResponse FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const nplex::msgs::Snapshot *snapshot() const {
     return GetPointer<const nplex::msgs::Snapshot *>(VT_SNAPSHOT);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
@@ -2129,7 +2147,8 @@ struct SubmitRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool force() const {
     return GetField<uint8_t>(VT_FORCE, 0) != 0;
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
@@ -2267,7 +2286,8 @@ struct SubmitResponse FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   uint64_t erev() const {
     return GetField<uint64_t>(VT_EREV, 0);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
@@ -2372,7 +2392,8 @@ struct Update FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *deletes() const {
     return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *>(VT_DELETES);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_REV, 8) &&
            VerifyOffsetRequired(verifier, VT_USER) &&
@@ -2501,7 +2522,8 @@ struct UpdatesPush FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Update>> *updates() const {
     return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Update>> *>(VT_UPDATES);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
@@ -2591,7 +2613,8 @@ struct UpdatesRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   uint64_t rev() const {
     return GetField<uint64_t>(VT_REV, 0);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint64_t>(verifier, VT_REV, 8) &&
@@ -2670,7 +2693,8 @@ struct UpdatesResponse FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool accepted() const {
     return GetField<uint8_t>(VT_ACCEPTED, 0) != 0;
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
@@ -2744,11 +2768,11 @@ inline void Acl::UnPackTo(AclT *_o, const ::flatbuffers::resolver_function_t *_r
   { auto _e = mode(); _o->mode = _e; }
 }
 
-inline ::flatbuffers::Offset<Acl> Acl::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const AclT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateAcl(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<Acl> CreateAcl(::flatbuffers::FlatBufferBuilder &_fbb, const AclT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return Acl::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<Acl> CreateAcl(::flatbuffers::FlatBufferBuilder &_fbb, const AclT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<Acl> Acl::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const AclT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const AclT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -2772,11 +2796,11 @@ inline void KeepAlivePush::UnPackTo(KeepAlivePushT *_o, const ::flatbuffers::res
   { auto _e = crev(); _o->crev = _e; }
 }
 
-inline ::flatbuffers::Offset<KeepAlivePush> KeepAlivePush::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const KeepAlivePushT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateKeepAlivePush(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<KeepAlivePush> CreateKeepAlivePush(::flatbuffers::FlatBufferBuilder &_fbb, const KeepAlivePushT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return KeepAlivePush::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<KeepAlivePush> CreateKeepAlivePush(::flatbuffers::FlatBufferBuilder &_fbb, const KeepAlivePushT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<KeepAlivePush> KeepAlivePush::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const KeepAlivePushT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const KeepAlivePushT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -2799,11 +2823,11 @@ inline void KeyValue::UnPackTo(KeyValueT *_o, const ::flatbuffers::resolver_func
   { auto _e = value(); if (_e) { _o->value.resize(_e->size()); std::copy(_e->begin(), _e->end(), _o->value.begin()); } }
 }
 
-inline ::flatbuffers::Offset<KeyValue> KeyValue::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const KeyValueT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateKeyValue(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<KeyValue> CreateKeyValue(::flatbuffers::FlatBufferBuilder &_fbb, const KeyValueT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return KeyValue::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<KeyValue> CreateKeyValue(::flatbuffers::FlatBufferBuilder &_fbb, const KeyValueT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<KeyValue> KeyValue::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const KeyValueT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const KeyValueT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -2830,11 +2854,11 @@ inline void LoginRequest::UnPackTo(LoginRequestT *_o, const ::flatbuffers::resol
   { auto _e = password(); if (_e) _o->password = _e->str(); }
 }
 
-inline ::flatbuffers::Offset<LoginRequest> LoginRequest::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const LoginRequestT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateLoginRequest(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<LoginRequest> CreateLoginRequest(::flatbuffers::FlatBufferBuilder &_fbb, const LoginRequestT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return LoginRequest::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<LoginRequest> CreateLoginRequest(::flatbuffers::FlatBufferBuilder &_fbb, const LoginRequestT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<LoginRequest> LoginRequest::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const LoginRequestT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const LoginRequestT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -2893,11 +2917,11 @@ inline void LoginResponse::UnPackTo(LoginResponseT *_o, const ::flatbuffers::res
   { auto _e = permissions(); if (_e) { _o->permissions.resize(_e->size()); for (::flatbuffers::uoffset_t _i = 0; _i < _e->size(); _i++) { if(_o->permissions[_i]) { _e->Get(_i)->UnPackTo(_o->permissions[_i].get(), _resolver); } else { _o->permissions[_i] = std::unique_ptr<nplex::msgs::AclT>(_e->Get(_i)->UnPack(_resolver)); } } } else { _o->permissions.resize(0); } }
 }
 
-inline ::flatbuffers::Offset<LoginResponse> LoginResponse::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const LoginResponseT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateLoginResponse(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<LoginResponse> CreateLoginResponse(::flatbuffers::FlatBufferBuilder &_fbb, const LoginResponseT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return LoginResponse::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<LoginResponse> CreateLoginResponse(::flatbuffers::FlatBufferBuilder &_fbb, const LoginResponseT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<LoginResponse> LoginResponse::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const LoginResponseT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const LoginResponseT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -2934,11 +2958,11 @@ inline void Message::UnPackTo(MessageT *_o, const ::flatbuffers::resolver_functi
   { auto _e = content(); if (_e) _o->content.value = nplex::msgs::MsgContentUnion::UnPack(_e, content_type(), _resolver); }
 }
 
-inline ::flatbuffers::Offset<Message> Message::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const MessageT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateMessage(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<Message> CreateMessage(::flatbuffers::FlatBufferBuilder &_fbb, const MessageT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return Message::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<Message> CreateMessage(::flatbuffers::FlatBufferBuilder &_fbb, const MessageT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<Message> Message::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const MessageT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const MessageT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -2963,11 +2987,11 @@ inline void PingRequest::UnPackTo(PingRequestT *_o, const ::flatbuffers::resolve
   { auto _e = payload(); if (_e) _o->payload = _e->str(); }
 }
 
-inline ::flatbuffers::Offset<PingRequest> PingRequest::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const PingRequestT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreatePingRequest(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<PingRequest> CreatePingRequest(::flatbuffers::FlatBufferBuilder &_fbb, const PingRequestT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return PingRequest::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<PingRequest> CreatePingRequest(::flatbuffers::FlatBufferBuilder &_fbb, const PingRequestT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<PingRequest> PingRequest::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const PingRequestT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const PingRequestT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -2993,11 +3017,11 @@ inline void PingResponse::UnPackTo(PingResponseT *_o, const ::flatbuffers::resol
   { auto _e = payload(); if (_e) _o->payload = _e->str(); }
 }
 
-inline ::flatbuffers::Offset<PingResponse> PingResponse::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const PingResponseT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreatePingResponse(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<PingResponse> CreatePingResponse(::flatbuffers::FlatBufferBuilder &_fbb, const PingResponseT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return PingResponse::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<PingResponse> CreatePingResponse(::flatbuffers::FlatBufferBuilder &_fbb, const PingResponseT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<PingResponse> PingResponse::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const PingResponseT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const PingResponseT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3027,11 +3051,11 @@ inline void Session::UnPackTo(SessionT *_o, const ::flatbuffers::resolver_functi
   { auto _e = until(); _o->until = _e; }
 }
 
-inline ::flatbuffers::Offset<Session> Session::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SessionT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateSession(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<Session> CreateSession(::flatbuffers::FlatBufferBuilder &_fbb, const SessionT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return Session::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<Session> CreateSession(::flatbuffers::FlatBufferBuilder &_fbb, const SessionT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<Session> Session::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SessionT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const SessionT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3076,11 +3100,11 @@ inline void SessionsPush::UnPackTo(SessionsPushT *_o, const ::flatbuffers::resol
   { auto _e = session(); if (_e) { if(_o->session) { _e->UnPackTo(_o->session.get(), _resolver); } else { _o->session = std::unique_ptr<nplex::msgs::SessionT>(_e->UnPack(_resolver)); } } else if (_o->session) { _o->session.reset(); } }
 }
 
-inline ::flatbuffers::Offset<SessionsPush> SessionsPush::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SessionsPushT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateSessionsPush(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<SessionsPush> CreateSessionsPush(::flatbuffers::FlatBufferBuilder &_fbb, const SessionsPushT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return SessionsPush::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<SessionsPush> CreateSessionsPush(::flatbuffers::FlatBufferBuilder &_fbb, const SessionsPushT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<SessionsPush> SessionsPush::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SessionsPushT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const SessionsPushT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3107,11 +3131,11 @@ inline void SessionsRequest::UnPackTo(SessionsRequestT *_o, const ::flatbuffers:
   { auto _e = stream(); _o->stream = _e; }
 }
 
-inline ::flatbuffers::Offset<SessionsRequest> SessionsRequest::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SessionsRequestT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateSessionsRequest(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<SessionsRequest> CreateSessionsRequest(::flatbuffers::FlatBufferBuilder &_fbb, const SessionsRequestT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return SessionsRequest::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<SessionsRequest> CreateSessionsRequest(::flatbuffers::FlatBufferBuilder &_fbb, const SessionsRequestT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<SessionsRequest> SessionsRequest::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SessionsRequestT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const SessionsRequestT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3151,11 +3175,11 @@ inline void SessionsResponse::UnPackTo(SessionsResponseT *_o, const ::flatbuffer
   { auto _e = sessions(); if (_e) { _o->sessions.resize(_e->size()); for (::flatbuffers::uoffset_t _i = 0; _i < _e->size(); _i++) { if(_o->sessions[_i]) { _e->Get(_i)->UnPackTo(_o->sessions[_i].get(), _resolver); } else { _o->sessions[_i] = std::unique_ptr<nplex::msgs::SessionT>(_e->Get(_i)->UnPack(_resolver)); } } } else { _o->sessions.resize(0); } }
 }
 
-inline ::flatbuffers::Offset<SessionsResponse> SessionsResponse::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SessionsResponseT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateSessionsResponse(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<SessionsResponse> CreateSessionsResponse(::flatbuffers::FlatBufferBuilder &_fbb, const SessionsResponseT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return SessionsResponse::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<SessionsResponse> CreateSessionsResponse(::flatbuffers::FlatBufferBuilder &_fbb, const SessionsResponseT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<SessionsResponse> SessionsResponse::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SessionsResponseT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const SessionsResponseT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3194,11 +3218,11 @@ inline void Snapshot::UnPackTo(SnapshotT *_o, const ::flatbuffers::resolver_func
   { auto _e = updates(); if (_e) { _o->updates.resize(_e->size()); for (::flatbuffers::uoffset_t _i = 0; _i < _e->size(); _i++) { if(_o->updates[_i]) { _e->Get(_i)->UnPackTo(_o->updates[_i].get(), _resolver); } else { _o->updates[_i] = std::unique_ptr<nplex::msgs::UpdateT>(_e->Get(_i)->UnPack(_resolver)); } } } else { _o->updates.resize(0); } }
 }
 
-inline ::flatbuffers::Offset<Snapshot> Snapshot::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SnapshotT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateSnapshot(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<Snapshot> CreateSnapshot(::flatbuffers::FlatBufferBuilder &_fbb, const SnapshotT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return Snapshot::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<Snapshot> CreateSnapshot(::flatbuffers::FlatBufferBuilder &_fbb, const SnapshotT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<Snapshot> Snapshot::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SnapshotT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const SnapshotT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3223,11 +3247,11 @@ inline void SnapshotRequest::UnPackTo(SnapshotRequestT *_o, const ::flatbuffers:
   { auto _e = rev(); _o->rev = _e; }
 }
 
-inline ::flatbuffers::Offset<SnapshotRequest> SnapshotRequest::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SnapshotRequestT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateSnapshotRequest(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<SnapshotRequest> CreateSnapshotRequest(::flatbuffers::FlatBufferBuilder &_fbb, const SnapshotRequestT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return SnapshotRequest::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<SnapshotRequest> CreateSnapshotRequest(::flatbuffers::FlatBufferBuilder &_fbb, const SnapshotRequestT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<SnapshotRequest> SnapshotRequest::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SnapshotRequestT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const SnapshotRequestT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3272,11 +3296,11 @@ inline void SnapshotResponse::UnPackTo(SnapshotResponseT *_o, const ::flatbuffer
   { auto _e = snapshot(); if (_e) { if(_o->snapshot) { _e->UnPackTo(_o->snapshot.get(), _resolver); } else { _o->snapshot = std::unique_ptr<nplex::msgs::SnapshotT>(_e->UnPack(_resolver)); } } else if (_o->snapshot) { _o->snapshot.reset(); } }
 }
 
-inline ::flatbuffers::Offset<SnapshotResponse> SnapshotResponse::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SnapshotResponseT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateSnapshotResponse(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<SnapshotResponse> CreateSnapshotResponse(::flatbuffers::FlatBufferBuilder &_fbb, const SnapshotResponseT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return SnapshotResponse::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<SnapshotResponse> CreateSnapshotResponse(::flatbuffers::FlatBufferBuilder &_fbb, const SnapshotResponseT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<SnapshotResponse> SnapshotResponse::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SnapshotResponseT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const SnapshotResponseT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3334,11 +3358,11 @@ inline void SubmitRequest::UnPackTo(SubmitRequestT *_o, const ::flatbuffers::res
   { auto _e = force(); _o->force = _e; }
 }
 
-inline ::flatbuffers::Offset<SubmitRequest> SubmitRequest::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SubmitRequestT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateSubmitRequest(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<SubmitRequest> CreateSubmitRequest(::flatbuffers::FlatBufferBuilder &_fbb, const SubmitRequestT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return SubmitRequest::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<SubmitRequest> CreateSubmitRequest(::flatbuffers::FlatBufferBuilder &_fbb, const SubmitRequestT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<SubmitRequest> SubmitRequest::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SubmitRequestT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const SubmitRequestT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3375,11 +3399,11 @@ inline void SubmitResponse::UnPackTo(SubmitResponseT *_o, const ::flatbuffers::r
   { auto _e = erev(); _o->erev = _e; }
 }
 
-inline ::flatbuffers::Offset<SubmitResponse> SubmitResponse::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SubmitResponseT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateSubmitResponse(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<SubmitResponse> CreateSubmitResponse(::flatbuffers::FlatBufferBuilder &_fbb, const SubmitResponseT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return SubmitResponse::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<SubmitResponse> CreateSubmitResponse(::flatbuffers::FlatBufferBuilder &_fbb, const SubmitResponseT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<SubmitResponse> SubmitResponse::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const SubmitResponseT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const SubmitResponseT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3432,11 +3456,11 @@ inline void Update::UnPackTo(UpdateT *_o, const ::flatbuffers::resolver_function
   { auto _e = deletes(); if (_e) { _o->deletes.resize(_e->size()); for (::flatbuffers::uoffset_t _i = 0; _i < _e->size(); _i++) { _o->deletes[_i] = _e->Get(_i)->str(); } } else { _o->deletes.resize(0); } }
 }
 
-inline ::flatbuffers::Offset<Update> Update::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const UpdateT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateUpdate(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<Update> CreateUpdate(::flatbuffers::FlatBufferBuilder &_fbb, const UpdateT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return Update::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<Update> CreateUpdate(::flatbuffers::FlatBufferBuilder &_fbb, const UpdateT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<Update> Update::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const UpdateT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const UpdateT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3484,11 +3508,11 @@ inline void UpdatesPush::UnPackTo(UpdatesPushT *_o, const ::flatbuffers::resolve
   { auto _e = updates(); if (_e) { _o->updates.resize(_e->size()); for (::flatbuffers::uoffset_t _i = 0; _i < _e->size(); _i++) { if(_o->updates[_i]) { _e->Get(_i)->UnPackTo(_o->updates[_i].get(), _resolver); } else { _o->updates[_i] = std::unique_ptr<nplex::msgs::UpdateT>(_e->Get(_i)->UnPack(_resolver)); } } } else { _o->updates.resize(0); } }
 }
 
-inline ::flatbuffers::Offset<UpdatesPush> UpdatesPush::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesPushT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateUpdatesPush(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<UpdatesPush> CreateUpdatesPush(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesPushT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return UpdatesPush::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<UpdatesPush> CreateUpdatesPush(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesPushT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<UpdatesPush> UpdatesPush::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesPushT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const UpdatesPushT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3515,11 +3539,11 @@ inline void UpdatesRequest::UnPackTo(UpdatesRequestT *_o, const ::flatbuffers::r
   { auto _e = rev(); _o->rev = _e; }
 }
 
-inline ::flatbuffers::Offset<UpdatesRequest> UpdatesRequest::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesRequestT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateUpdatesRequest(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<UpdatesRequest> CreateUpdatesRequest(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesRequestT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return UpdatesRequest::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<UpdatesRequest> CreateUpdatesRequest(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesRequestT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<UpdatesRequest> UpdatesRequest::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesRequestT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const UpdatesRequestT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3546,11 +3570,11 @@ inline void UpdatesResponse::UnPackTo(UpdatesResponseT *_o, const ::flatbuffers:
   { auto _e = accepted(); _o->accepted = _e; }
 }
 
-inline ::flatbuffers::Offset<UpdatesResponse> UpdatesResponse::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesResponseT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return CreateUpdatesResponse(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<UpdatesResponse> CreateUpdatesResponse(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesResponseT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return UpdatesResponse::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<UpdatesResponse> CreateUpdatesResponse(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesResponseT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<UpdatesResponse> UpdatesResponse::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesResponseT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const UpdatesResponseT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
@@ -3566,7 +3590,8 @@ inline ::flatbuffers::Offset<UpdatesResponse> CreateUpdatesResponse(::flatbuffer
       _accepted);
 }
 
-inline bool VerifyMsgContent(::flatbuffers::Verifier &verifier, const void *obj, MsgContent type) {
+template <bool B>
+inline bool VerifyMsgContent(::flatbuffers::VerifierTemplate<B> &verifier, const void *obj, MsgContent type) {
   switch (type) {
     case MsgContent::NONE: {
       return true;
@@ -3635,7 +3660,8 @@ inline bool VerifyMsgContent(::flatbuffers::Verifier &verifier, const void *obj,
   }
 }
 
-inline bool VerifyMsgContentVector(::flatbuffers::Verifier &verifier, const ::flatbuffers::Vector<::flatbuffers::Offset<void>> *values, const ::flatbuffers::Vector<MsgContent> *types) {
+template <bool B>
+inline bool VerifyMsgContentVector(::flatbuffers::VerifierTemplate<B> &verifier, const ::flatbuffers::Vector<::flatbuffers::Offset<void>> *values, const ::flatbuffers::Vector<MsgContent> *types) {
   if (!values || !types) return !values && !types;
   if (values->size() != types->size()) return false;
   for (::flatbuffers::uoffset_t i = 0; i < values->size(); ++i) {
@@ -3939,14 +3965,16 @@ inline const nplex::msgs::Message *GetSizePrefixedMessage(const void *buf) {
   return ::flatbuffers::GetSizePrefixedRoot<nplex::msgs::Message>(buf);
 }
 
+template <bool B = false>
 inline bool VerifyMessageBuffer(
-    ::flatbuffers::Verifier &verifier) {
-  return verifier.VerifyBuffer<nplex::msgs::Message>(nullptr);
+    ::flatbuffers::VerifierTemplate<B> &verifier) {
+  return verifier.template VerifyBuffer<nplex::msgs::Message>(nullptr);
 }
 
+template <bool B = false>
 inline bool VerifySizePrefixedMessageBuffer(
-    ::flatbuffers::Verifier &verifier) {
-  return verifier.VerifySizePrefixedBuffer<nplex::msgs::Message>(nullptr);
+    ::flatbuffers::VerifierTemplate<B> &verifier) {
+  return verifier.template VerifySizePrefixedBuffer<nplex::msgs::Message>(nullptr);
 }
 
 inline void FinishMessageBuffer(

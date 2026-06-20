@@ -15,33 +15,35 @@ using tx_impl_ptr = std::shared_ptr<transaction_impl>;
 /**
  * Network message format:
  * 
- *  +--------------+--------------+-------------------+--------------+
- *  | length       | metadata     | content           | checksum     |
- *  +--------------+--------------+-------------------+--------------+
- *  | 4 bytes      | 4 bytes      | N bytes           | 4 bytes      |
- *  | big-endian   | big-endian   | flatbuffer        | big-endian   |
- *  +--------------+--------------+-------------------+--------------+
- *                                |<-- length - 12 -->|
+ *  +--------------+--------------+-------------------+--------------+--------------+
+ *  | length       | metadata     | content           | checksum     | delimiter    |
+ *  +--------------+--------------+-------------------+--------------+--------------+
+ *  | 4 bytes      | 4 bytes      | N bytes           | 4 bytes      | 4 bytes      |
+ *  | big-endian   | big-endian   | flatbuffer        | big-endian   | 0xFFFFFFFF   |
+ *  +--------------+--------------+-------------------+--------------+--------------+
+ *                                |<-- length - 16 -->|
  * 
- * - length: Total message size in bytes (including all 4 fields)
+ * - length: Total message size in bytes (including all 5 fields)
  * - metadata: Message properties (currently unused)
- * - content: FlatBuffer serialized data (content_length = msg_length - 12)
+ * - content: FlatBuffer serialized data (content_length = msg_length - 16)
  * - checksum: CRC32 of [length + metadata + content]
+ * - delimiter: 0xFFFFFFFF (used to align next msg to 8-bytes)
  */
 struct output_msg_t
 {
     uv_write_t req;
-    std::array<uv_buf_t, 4> buf;
+    std::array<uv_buf_t, 5> buf;
     flatbuffers::DetachedBuffer content;
     std::uint32_t metadata;     // Message metadata (ex. compression alg) -currently unused- (big-endian)
     std::uint32_t checksum;     // CRC32 of len + metadata + content (big-endian)
-    std::uint32_t len;          // Total message length (including len, metadata, content, checksum) (big-endian)
+    std::uint32_t len;          // Total message length (including len, metadata, content, checksum, delimiter) (big-endian)
+    std::uint32_t delimiter;    // Message delimiter (0xFFFFFFFF) (big-endian)
 
     output_msg_t(flatbuffers::DetachedBuffer &&msg);
     std::uint32_t length() const { return ntohl(len); }
 
     static inline std::size_t length(const flatbuffers::DetachedBuffer &buf) noexcept {
-        return buf.size() + 3 * sizeof(std::uint32_t);
+        return buf.size() + 4 * sizeof(std::uint32_t);
     }
 };
 

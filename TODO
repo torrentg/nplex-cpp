@@ -2,6 +2,10 @@
 
 * Only a public header -> nplex-cpp.hpp
 * allow ssl connections (see project tlsuv)
-* Add bool transaction::exists(const char *key) ?
-* Add size_t transaction::count(const char *pattern) ?
 * Implement retry on TRY_LATER
+* Index data by user
+* Add vector<key_t> transaction::get_keys(const char *pattern)
+* Add vector<key_t> transaction::get_keys_by_rev(rev_t rev, const char *pattern) 
+* Add vector<key_t> transaction::get_keys_by_user(const std::string &user, const char *pattern)
+* Add bool transaction::exists(const char *pattern) ?
+* Add size_t transaction::count(const char *pattern) ?

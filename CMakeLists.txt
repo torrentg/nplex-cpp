@@ -20,12 +20,11 @@ endif()
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 
 find_package(
-    Threads REQUIRED
+    PkgConfig REQUIRED
 )
 
-# Requires libuv >= 1.35
 find_package(
-    libuv REQUIRED
+    Threads REQUIRED
 )
 
 find_package(
@@ -35,6 +34,8 @@ find_package(
 find_package(
     flatbuffers 22.01.01 REQUIRED
 )
+
+pkg_check_modules(LIBUV REQUIRED libuv)
 
 # Re-configure when any .fbs file changes (to recompute schema hash)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
@@ -203,7 +204,7 @@ endif()
 
 if(ENABLE_PROFILER)
     add_compile_options(
-        -O2
+        -O1
         -pg
     )
     add_link_options(
@@ -283,6 +284,7 @@ target_include_directories(
     PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/deps
     PUBLIC
+    ${LIBUV_INCLUDE_DIRS}
     ${CMAKE_CURRENT_LIST_DIR}/include
 )
 
@@ -302,9 +304,10 @@ target_link_libraries(
     nplex-cpp
     PRIVATE
     Threads::Threads
-    libuv::uv
     fmt::fmt
     flatbuffers::flatbuffers_shared
+    PUBLIC
+    ${LIBUV_LIBRARIES}
 )
 
 add_executable(
