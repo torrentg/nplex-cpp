@@ -479,7 +479,7 @@ void nplex::client_impl::on_connection_established(connection *con)
     log_debug("Sent {} to {}", msgs::EnumNameMsgContent(msgs::MsgContent::LOGIN_REQUEST), con->addr().str());
 
     con->send(
-        create_login_msg(
+        create_login_request(
             ++m_correlation, 
             m_params.user, 
             m_params.password
@@ -679,7 +679,7 @@ void nplex::client_impl::process_submit_cmd(command_ptr &&cmd)
     req->cid = m_correlation++;
 
     send(
-        create_submit_msg(
+        create_submit_request(
             req->cid,
             m_store->m_rev,
             req->force,
@@ -704,7 +704,7 @@ void nplex::client_impl::process_ping_cmd(command_ptr &&cmd)
     req->cid = m_correlation++;
 
     send(
-        create_ping_msg(
+        create_ping_request(
             req->cid,
             req->payload
         )
@@ -727,7 +727,7 @@ void nplex::client_impl::process_sessions_cmd(command_ptr &&cmd)
     req->cid = m_correlation++;
 
     send(
-        create_sessions_msg(
+        create_sessions_request(
             req->cid,
             req->enable_stream
         )
@@ -879,14 +879,14 @@ void nplex::client_impl::process_login_resp(connection *con, const nplex::msgs::
         if (server.get() != m_con)
             server->disconnect(ERR_ALREADY_CONNECTED);
 
-    // case: initialized
+    // Case: initialized
     if (m_initialized.load())
     {
         set_state(state_e::SYNCING);
         m_data_cid = m_correlation++;
 
         send(
-            create_updates_msg(
+            create_updates_request(
                 m_data_cid,
                 m_store->m_rev
             )
@@ -895,14 +895,14 @@ void nplex::client_impl::process_login_resp(connection *con, const nplex::msgs::
         return;
     }
 
-    // case: no snapshot required
+    // Case: no snapshot required
     if (m_rev0 == 0 )
     {
         set_state(state_e::SYNCING);
         m_data_cid = m_correlation++;
 
         send(
-            create_updates_msg(
+            create_updates_request(
                 m_data_cid, 
                 0
             )
@@ -911,14 +911,14 @@ void nplex::client_impl::process_login_resp(connection *con, const nplex::msgs::
         return;
     }
 
-    // case: snapshot required
+    // Case: snapshot required
     rev_t srev = (m_rev0 <= resp->rev0() ? resp->rev0() : m_rev0 <= resp->crev() ? m_rev0 : 0);
 
     set_state(state_e::LOADING_SNAPSHOT);
     m_data_cid = m_correlation++;
 
     send(
-        create_snapshot_msg(
+        create_snapshot_request(
             m_data_cid, 
             srev
         )
@@ -965,7 +965,7 @@ void nplex::client_impl::process_snapshot_resp(const nplex::msgs::SnapshotRespon
     m_data_cid = m_correlation++;
 
     send(
-        create_updates_msg(
+        create_updates_request(
             m_data_cid, 
             m_store->m_rev
         )

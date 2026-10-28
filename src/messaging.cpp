@@ -13,45 +13,35 @@ using namespace flatbuffers;
 // nplex functions
 // ==========================================================
 
-nplex::output_msg_t::output_msg_t(DetachedBuffer &&msg) : content(std::move(msg))
+nplex::outgoing_network_frame_t::outgoing_network_frame_t(DetachedBuffer &&msg) : content(std::move(msg))
 {
-    len = static_cast<std::uint32_t>(content.size() + 4 * sizeof(std::uint32_t));
+    len = static_cast<std::uint32_t>(content.size());
     len = htonl(len);
 
-    metadata = htonl(0); // not-compressed
-
-    checksum = crc32(reinterpret_cast<const char *>(&len), sizeof(len));
-    checksum = crc32(reinterpret_cast<const char *>(&metadata), sizeof(metadata), checksum);
-    checksum = crc32(reinterpret_cast<const char *>(content.data()), content.size(), checksum);
+    checksum = crc32(reinterpret_cast<const char *>(content.data()), content.size());
     checksum = htonl(checksum);
 
-    delimiter = htonl(0xFFFFFFFF);
-
-    buf[0] = uv_buf_t{.base = reinterpret_cast<char *>(&len), .len = sizeof(uint32_t)};
-    buf[1] = uv_buf_t{.base = reinterpret_cast<char *>(&metadata), .len = sizeof(uint32_t)};
-    buf[2] = uv_buf_t{.base = reinterpret_cast<char *>(content.data()), .len = content.size()};
-    buf[3] = uv_buf_t{.base = reinterpret_cast<char *>(&checksum), .len = sizeof(uint32_t)};
-    buf[4] = uv_buf_t{.base = reinterpret_cast<char *>(&delimiter), .len = sizeof(uint32_t)};
+    buf[0] = uv_buf_t{.base = reinterpret_cast<char *>(&len), .len = 2 * sizeof(uint32_t)};
+    buf[1] = uv_buf_t{.base = reinterpret_cast<char *>(content.data()), .len = content.size()};
 }
 
-const nplex::msgs::Message * nplex::parse_network_msg(const char *ptr, size_t len)
+const nplex::msgs::Message * nplex::parse_network_frame(const char *ptr, size_t len)
 {
-    if (len <= 4 * sizeof(std::uint32_t) || len % sizeof(std::uint64_t) != 0)
+    if (len <= 2 * sizeof(std::uint32_t))
         return nullptr;
 
-    if (len != ntohl_ptr(ptr))
+    std::uint32_t content_len = ntohl_ptr(ptr);
+
+    if (len != (2 * sizeof(std::uint32_t) + content_len))
         return nullptr;
 
-    std::uint32_t metadata = ntohl_ptr(ptr + sizeof(std::uint32_t));
-    UNUSED(metadata);
-
-    std::uint32_t checksum = ntohl_ptr(ptr + len - 2 * sizeof(std::uint32_t));
-
-    if (checksum != crc32(ptr, len - 2 * sizeof(std::uint32_t)))
-        return nullptr;
+    std::uint32_t checksum = ntohl_ptr(ptr + sizeof(std::uint32_t));
 
     ptr += 2 * sizeof(std::uint32_t);
-    len -= 4 * sizeof(std::uint32_t);
+    len -= 2 * sizeof(std::uint32_t);
+
+    if (checksum != crc32(ptr, len))
+        return nullptr;
 
     auto verifier = flatbuffers::Verifier(reinterpret_cast<const std::uint8_t *>(ptr), len);
 
@@ -61,7 +51,7 @@ const nplex::msgs::Message * nplex::parse_network_msg(const char *ptr, size_t le
     return flatbuffers::GetRoot<Message>(ptr);
 }
 
-flatbuffers::DetachedBuffer nplex::create_ping_msg(std::size_t cid, const std::string &payload)
+flatbuffers::DetachedBuffer nplex::create_ping_request(std::size_t cid, const std::string &payload)
 {
     FlatBufferBuilder builder;
 
@@ -77,7 +67,7 @@ flatbuffers::DetachedBuffer nplex::create_ping_msg(std::size_t cid, const std::s
     return builder.Release();
 }
 
-flatbuffers::DetachedBuffer nplex::create_login_msg(std::size_t cid, const std::string &user, const std::string &password)
+flatbuffers::DetachedBuffer nplex::create_login_request(std::size_t cid, const std::string &user, const std::string &password)
 {
     FlatBufferBuilder builder;
 
@@ -95,7 +85,7 @@ flatbuffers::DetachedBuffer nplex::create_login_msg(std::size_t cid, const std::
     return builder.Release();
 }
 
-flatbuffers::DetachedBuffer nplex::create_snapshot_msg(std::size_t cid, rev_t rev)
+flatbuffers::DetachedBuffer nplex::create_snapshot_request(std::size_t cid, rev_t rev)
 {
     FlatBufferBuilder builder;
 
@@ -111,7 +101,7 @@ flatbuffers::DetachedBuffer nplex::create_snapshot_msg(std::size_t cid, rev_t re
     return builder.Release();
 }
 
-flatbuffers::DetachedBuffer nplex::create_updates_msg(std::size_t cid, rev_t rev)
+flatbuffers::DetachedBuffer nplex::create_updates_request(std::size_t cid, rev_t rev)
 {
     FlatBufferBuilder builder;
 
@@ -127,7 +117,7 @@ flatbuffers::DetachedBuffer nplex::create_updates_msg(std::size_t cid, rev_t rev
     return builder.Release();
 }
 
-flatbuffers::DetachedBuffer nplex::create_submit_msg(std::size_t cid, rev_t crev, bool force, const tx_impl_ptr &tx)
+flatbuffers::DetachedBuffer nplex::create_submit_request(std::size_t cid, rev_t crev, bool force, const tx_impl_ptr &tx)
 {
     FlatBufferBuilder builder;
     std::vector<Offset<KeyValue>> upserts;
@@ -182,7 +172,7 @@ flatbuffers::DetachedBuffer nplex::create_submit_msg(std::size_t cid, rev_t crev
     return builder.Release();
 }
 
-flatbuffers::DetachedBuffer nplex::create_sessions_msg(std::size_t cid, bool stream)
+flatbuffers::DetachedBuffer nplex::create_sessions_request(std::size_t cid, bool stream)
 {
     FlatBufferBuilder builder;
 

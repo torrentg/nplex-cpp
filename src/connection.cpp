@@ -169,15 +169,16 @@ static void cb_tcp_read(uv_stream_t *stream, ssize_t nread, const uv_buf_t *buf)
 
     obj->m_input_msg.append(buf->base, static_cast<std::size_t>(nread));
 
-    while (obj->m_input_msg.size() >= sizeof(output_msg_t::len))
+    while (obj->m_input_msg.size() >= 2 * sizeof(outgoing_network_frame_t::len))
     {
         const char *ptr = obj->m_input_msg.data();
-        std::uint32_t len = ntohl_ptr(ptr);
+        std::uint32_t content_len = ntohl_ptr(ptr);
+        std::size_t frame_len = content_len + 2 * sizeof(std::uint32_t);
 
-        if (obj->m_input_msg.size() < len)
+        if (obj->m_input_msg.size() < frame_len)
             break;
 
-        auto msg = parse_network_msg(ptr, len);
+        auto msg = parse_network_frame(ptr, frame_len);
 
         if (!msg) {
             obj->disconnect(ERR_MSG_ERROR);
@@ -185,10 +186,10 @@ static void cb_tcp_read(uv_stream_t *stream, ssize_t nread, const uv_buf_t *buf)
         }
 
         obj->m_stats.recv_msgs++;
-        obj->m_stats.recv_bytes += len;
+        obj->m_stats.recv_bytes += frame_len;
         obj->client()->on_msg_received(obj, msg);
 
-        obj->m_input_msg.erase(0, len);
+        obj->m_input_msg.erase(0, frame_len);
     }
 }
 
@@ -221,7 +222,7 @@ static void cb_tcp_write(uv_write_t *req, int status)
 {
     using namespace nplex;
 
-    auto msg = std::unique_ptr<output_msg_t>(reinterpret_cast<output_msg_t *>(req));
+    auto msg = std::unique_ptr<outgoing_network_frame_t>(reinterpret_cast<outgoing_network_frame_t *>(req));
     auto obj = reinterpret_cast<connection_impl *>(req->handle->data);
 
     assert(msg);
@@ -315,7 +316,7 @@ void nplex::connection_impl::send(flatbuffers::DetachedBuffer &&buf)
     if (m_state != state_e::CONNECTED)
         throw nplex_exception("Connection is not established");
 
-    auto msg = new output_msg_t(std::move(buf));
+    auto msg = new outgoing_network_frame_t(std::move(buf));
     auto len = msg->length();
 
     if (m_stats.unack_msgs >= m_params.max_unack_msgs) {
