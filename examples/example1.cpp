@@ -126,8 +126,9 @@ int main()
         auto cli = nplex::client::create(params);
 
         // Attach logger
-        auto log = std::make_shared<logger>(nplex::logger::log_level_e::TRACE);
+        auto log = std::make_shared<logger>(nplex::logger::log_level_e::INFO);
         cli->set_logger(log);
+        cli->set_initial_rev(140000);
 
         // Start the nplex event loop in a dedicated thread
         std::jthread worker([cli](std::stop_token st) {

@@ -824,7 +824,7 @@ struct LoginRequestT : public ::flatbuffers::NativeTable {
   typedef LoginRequest TableType;
   uint64_t cid = 0;
   uint32_t schema = 0;
-  std::string user{};
+  std::string username{};
   std::string password{};
 };
 
@@ -835,7 +835,7 @@ struct LoginRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_CID = 4,
     VT_SCHEMA = 6,
-    VT_USER = 8,
+    VT_USERNAME = 8,
     VT_PASSWORD = 10
   };
   uint64_t cid() const {
@@ -844,8 +844,8 @@ struct LoginRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   uint32_t schema() const {
     return GetField<uint32_t>(VT_SCHEMA, 0);
   }
-  const ::flatbuffers::String *user() const {
-    return GetPointer<const ::flatbuffers::String *>(VT_USER);
+  const ::flatbuffers::String *username() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_USERNAME);
   }
   const ::flatbuffers::String *password() const {
     return GetPointer<const ::flatbuffers::String *>(VT_PASSWORD);
@@ -855,8 +855,8 @@ struct LoginRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint32_t>(verifier, VT_SCHEMA, 4) &&
-           VerifyOffsetRequired(verifier, VT_USER) &&
-           verifier.VerifyString(user()) &&
+           VerifyOffsetRequired(verifier, VT_USERNAME) &&
+           verifier.VerifyString(username()) &&
            VerifyOffsetRequired(verifier, VT_PASSWORD) &&
            verifier.VerifyString(password()) &&
            verifier.EndTable();
@@ -876,8 +876,8 @@ struct LoginRequestBuilder {
   void add_schema(uint32_t schema) {
     fbb_.AddElement<uint32_t>(LoginRequest::VT_SCHEMA, schema, 0);
   }
-  void add_user(::flatbuffers::Offset<::flatbuffers::String> user) {
-    fbb_.AddOffset(LoginRequest::VT_USER, user);
+  void add_username(::flatbuffers::Offset<::flatbuffers::String> username) {
+    fbb_.AddOffset(LoginRequest::VT_USERNAME, username);
   }
   void add_password(::flatbuffers::Offset<::flatbuffers::String> password) {
     fbb_.AddOffset(LoginRequest::VT_PASSWORD, password);
@@ -889,7 +889,7 @@ struct LoginRequestBuilder {
   ::flatbuffers::Offset<LoginRequest> Finish() {
     const auto end = fbb_.EndTable(start_);
     auto o = ::flatbuffers::Offset<LoginRequest>(end);
-    fbb_.Required(o, LoginRequest::VT_USER);
+    fbb_.Required(o, LoginRequest::VT_USERNAME);
     fbb_.Required(o, LoginRequest::VT_PASSWORD);
     return o;
   }
@@ -899,12 +899,12 @@ inline ::flatbuffers::Offset<LoginRequest> CreateLoginRequest(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint64_t cid = 0,
     uint32_t schema = 0,
-    ::flatbuffers::Offset<::flatbuffers::String> user = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> username = 0,
     ::flatbuffers::Offset<::flatbuffers::String> password = 0) {
   LoginRequestBuilder builder_(_fbb);
   builder_.add_cid(cid);
   builder_.add_password(password);
-  builder_.add_user(user);
+  builder_.add_username(username);
   builder_.add_schema(schema);
   return builder_.Finish();
 }
@@ -918,15 +918,15 @@ inline ::flatbuffers::Offset<LoginRequest> CreateLoginRequestDirect(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint64_t cid = 0,
     uint32_t schema = 0,
-    const char *user = nullptr,
+    const char *username = nullptr,
     const char *password = nullptr) {
-  auto user__ = user ? _fbb.CreateString(user) : 0;
+  auto username__ = username ? _fbb.CreateString(username) : 0;
   auto password__ = password ? _fbb.CreateString(password) : 0;
   return nplex::msgs::CreateLoginRequest(
       _fbb,
       cid,
       schema,
-      user__,
+      username__,
       password__);
 }
 
@@ -1453,7 +1453,7 @@ inline ::flatbuffers::Offset<PingResponse> CreatePingResponseDirect(
 
 struct SessionT : public ::flatbuffers::NativeTable {
   typedef Session TableType;
-  std::string user{};
+  std::string username{};
   std::string address{};
   nplex::msgs::ExitCode code = nplex::msgs::ExitCode::CONNECTED;
   uint64_t since = 0;
@@ -1465,14 +1465,14 @@ struct Session FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef SessionBuilder Builder;
   struct Traits;
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
-    VT_USER = 4,
+    VT_USERNAME = 4,
     VT_ADDRESS = 6,
     VT_CODE = 8,
     VT_SINCE = 10,
     VT_UNTIL = 12
   };
-  const ::flatbuffers::String *user() const {
-    return GetPointer<const ::flatbuffers::String *>(VT_USER);
+  const ::flatbuffers::String *username() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_USERNAME);
   }
   const ::flatbuffers::String *address() const {
     return GetPointer<const ::flatbuffers::String *>(VT_ADDRESS);
@@ -1489,8 +1489,8 @@ struct Session FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
-           VerifyOffsetRequired(verifier, VT_USER) &&
-           verifier.VerifyString(user()) &&
+           VerifyOffsetRequired(verifier, VT_USERNAME) &&
+           verifier.VerifyString(username()) &&
            VerifyOffsetRequired(verifier, VT_ADDRESS) &&
            verifier.VerifyString(address()) &&
            VerifyField<int8_t>(verifier, VT_CODE, 1) &&
@@ -1507,8 +1507,8 @@ struct SessionBuilder {
   typedef Session Table;
   ::flatbuffers::FlatBufferBuilder &fbb_;
   ::flatbuffers::uoffset_t start_;
-  void add_user(::flatbuffers::Offset<::flatbuffers::String> user) {
-    fbb_.AddOffset(Session::VT_USER, user);
+  void add_username(::flatbuffers::Offset<::flatbuffers::String> username) {
+    fbb_.AddOffset(Session::VT_USERNAME, username);
   }
   void add_address(::flatbuffers::Offset<::flatbuffers::String> address) {
     fbb_.AddOffset(Session::VT_ADDRESS, address);
@@ -1529,7 +1529,7 @@ struct SessionBuilder {
   ::flatbuffers::Offset<Session> Finish() {
     const auto end = fbb_.EndTable(start_);
     auto o = ::flatbuffers::Offset<Session>(end);
-    fbb_.Required(o, Session::VT_USER);
+    fbb_.Required(o, Session::VT_USERNAME);
     fbb_.Required(o, Session::VT_ADDRESS);
     return o;
   }
@@ -1537,7 +1537,7 @@ struct SessionBuilder {
 
 inline ::flatbuffers::Offset<Session> CreateSession(
     ::flatbuffers::FlatBufferBuilder &_fbb,
-    ::flatbuffers::Offset<::flatbuffers::String> user = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> username = 0,
     ::flatbuffers::Offset<::flatbuffers::String> address = 0,
     nplex::msgs::ExitCode code = nplex::msgs::ExitCode::CONNECTED,
     uint64_t since = 0,
@@ -1546,7 +1546,7 @@ inline ::flatbuffers::Offset<Session> CreateSession(
   builder_.add_until(until);
   builder_.add_since(since);
   builder_.add_address(address);
-  builder_.add_user(user);
+  builder_.add_username(username);
   builder_.add_code(code);
   return builder_.Finish();
 }
@@ -1558,16 +1558,16 @@ struct Session::Traits {
 
 inline ::flatbuffers::Offset<Session> CreateSessionDirect(
     ::flatbuffers::FlatBufferBuilder &_fbb,
-    const char *user = nullptr,
+    const char *username = nullptr,
     const char *address = nullptr,
     nplex::msgs::ExitCode code = nplex::msgs::ExitCode::CONNECTED,
     uint64_t since = 0,
     uint64_t until = 0) {
-  auto user__ = user ? _fbb.CreateString(user) : 0;
+  auto username__ = username ? _fbb.CreateString(username) : 0;
   auto address__ = address ? _fbb.CreateString(address) : 0;
   return nplex::msgs::CreateSession(
       _fbb,
-      user__,
+      username__,
       address__,
       code,
       since,
@@ -1836,6 +1836,7 @@ inline ::flatbuffers::Offset<SessionsResponse> CreateSessionsResponseDirect(
 struct SnapshotT : public ::flatbuffers::NativeTable {
   typedef Snapshot TableType;
   uint64_t rev = 0;
+  uint64_t timestamp = 0;
   std::vector<std::unique_ptr<nplex::msgs::UpdateT>> updates{};
   SnapshotT() = default;
   SnapshotT(const SnapshotT &o);
@@ -1849,10 +1850,14 @@ struct Snapshot FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   struct Traits;
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_REV = 4,
-    VT_UPDATES = 6
+    VT_TIMESTAMP = 6,
+    VT_UPDATES = 8
   };
   uint64_t rev() const {
     return GetField<uint64_t>(VT_REV, 0);
+  }
+  uint64_t timestamp() const {
+    return GetField<uint64_t>(VT_TIMESTAMP, 0);
   }
   const ::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Update>> *updates() const {
     return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Update>> *>(VT_UPDATES);
@@ -1861,6 +1866,7 @@ struct Snapshot FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_REV, 8) &&
+           VerifyField<uint64_t>(verifier, VT_TIMESTAMP, 8) &&
            VerifyOffset(verifier, VT_UPDATES) &&
            verifier.VerifyVector(updates()) &&
            verifier.VerifyVectorOfTables(updates()) &&
@@ -1877,6 +1883,9 @@ struct SnapshotBuilder {
   ::flatbuffers::uoffset_t start_;
   void add_rev(uint64_t rev) {
     fbb_.AddElement<uint64_t>(Snapshot::VT_REV, rev, 0);
+  }
+  void add_timestamp(uint64_t timestamp) {
+    fbb_.AddElement<uint64_t>(Snapshot::VT_TIMESTAMP, timestamp, 0);
   }
   void add_updates(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Update>>> updates) {
     fbb_.AddOffset(Snapshot::VT_UPDATES, updates);
@@ -1895,8 +1904,10 @@ struct SnapshotBuilder {
 inline ::flatbuffers::Offset<Snapshot> CreateSnapshot(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint64_t rev = 0,
+    uint64_t timestamp = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Update>>> updates = 0) {
   SnapshotBuilder builder_(_fbb);
+  builder_.add_timestamp(timestamp);
   builder_.add_rev(rev);
   builder_.add_updates(updates);
   return builder_.Finish();
@@ -1910,11 +1921,13 @@ struct Snapshot::Traits {
 inline ::flatbuffers::Offset<Snapshot> CreateSnapshotDirect(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint64_t rev = 0,
+    uint64_t timestamp = 0,
     const std::vector<::flatbuffers::Offset<nplex::msgs::Update>> *updates = nullptr) {
   auto updates__ = updates ? _fbb.CreateVector<::flatbuffers::Offset<nplex::msgs::Update>>(*updates) : 0;
   return nplex::msgs::CreateSnapshot(
       _fbb,
       rev,
+      timestamp,
       updates__);
 }
 
@@ -2351,7 +2364,7 @@ struct SubmitResponse::Traits {
 struct UpdateT : public ::flatbuffers::NativeTable {
   typedef Update TableType;
   uint64_t rev = 0;
-  std::string user{};
+  std::string username{};
   uint64_t timestamp = 0;
   uint32_t tx_type = 0;
   std::vector<std::unique_ptr<nplex::msgs::KeyValueT>> upserts{};
@@ -2368,7 +2381,7 @@ struct Update FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   struct Traits;
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_REV = 4,
-    VT_USER = 6,
+    VT_USERNAME = 6,
     VT_TIMESTAMP = 8,
     VT_TX_TYPE = 10,
     VT_UPSERTS = 12,
@@ -2377,8 +2390,8 @@ struct Update FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   uint64_t rev() const {
     return GetField<uint64_t>(VT_REV, 0);
   }
-  const ::flatbuffers::String *user() const {
-    return GetPointer<const ::flatbuffers::String *>(VT_USER);
+  const ::flatbuffers::String *username() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_USERNAME);
   }
   uint64_t timestamp() const {
     return GetField<uint64_t>(VT_TIMESTAMP, 0);
@@ -2396,8 +2409,8 @@ struct Update FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_REV, 8) &&
-           VerifyOffsetRequired(verifier, VT_USER) &&
-           verifier.VerifyString(user()) &&
+           VerifyOffsetRequired(verifier, VT_USERNAME) &&
+           verifier.VerifyString(username()) &&
            VerifyField<uint64_t>(verifier, VT_TIMESTAMP, 8) &&
            VerifyField<uint32_t>(verifier, VT_TX_TYPE, 4) &&
            VerifyOffset(verifier, VT_UPSERTS) &&
@@ -2420,8 +2433,8 @@ struct UpdateBuilder {
   void add_rev(uint64_t rev) {
     fbb_.AddElement<uint64_t>(Update::VT_REV, rev, 0);
   }
-  void add_user(::flatbuffers::Offset<::flatbuffers::String> user) {
-    fbb_.AddOffset(Update::VT_USER, user);
+  void add_username(::flatbuffers::Offset<::flatbuffers::String> username) {
+    fbb_.AddOffset(Update::VT_USERNAME, username);
   }
   void add_timestamp(uint64_t timestamp) {
     fbb_.AddElement<uint64_t>(Update::VT_TIMESTAMP, timestamp, 0);
@@ -2442,7 +2455,7 @@ struct UpdateBuilder {
   ::flatbuffers::Offset<Update> Finish() {
     const auto end = fbb_.EndTable(start_);
     auto o = ::flatbuffers::Offset<Update>(end);
-    fbb_.Required(o, Update::VT_USER);
+    fbb_.Required(o, Update::VT_USERNAME);
     return o;
   }
 };
@@ -2450,7 +2463,7 @@ struct UpdateBuilder {
 inline ::flatbuffers::Offset<Update> CreateUpdate(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint64_t rev = 0,
-    ::flatbuffers::Offset<::flatbuffers::String> user = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> username = 0,
     uint64_t timestamp = 0,
     uint32_t tx_type = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::KeyValue>>> upserts = 0,
@@ -2461,7 +2474,7 @@ inline ::flatbuffers::Offset<Update> CreateUpdate(
   builder_.add_deletes(deletes);
   builder_.add_upserts(upserts);
   builder_.add_tx_type(tx_type);
-  builder_.add_user(user);
+  builder_.add_username(username);
   return builder_.Finish();
 }
 
@@ -2473,18 +2486,18 @@ struct Update::Traits {
 inline ::flatbuffers::Offset<Update> CreateUpdateDirect(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint64_t rev = 0,
-    const char *user = nullptr,
+    const char *username = nullptr,
     uint64_t timestamp = 0,
     uint32_t tx_type = 0,
     const std::vector<::flatbuffers::Offset<nplex::msgs::KeyValue>> *upserts = nullptr,
     const std::vector<::flatbuffers::Offset<::flatbuffers::String>> *deletes = nullptr) {
-  auto user__ = user ? _fbb.CreateString(user) : 0;
+  auto username__ = username ? _fbb.CreateString(username) : 0;
   auto upserts__ = upserts ? _fbb.CreateVector<::flatbuffers::Offset<nplex::msgs::KeyValue>>(*upserts) : 0;
   auto deletes__ = deletes ? _fbb.CreateVector<::flatbuffers::Offset<::flatbuffers::String>>(*deletes) : 0;
   return nplex::msgs::CreateUpdate(
       _fbb,
       rev,
-      user__,
+      username__,
       timestamp,
       tx_type,
       upserts__,
@@ -2850,7 +2863,7 @@ inline void LoginRequest::UnPackTo(LoginRequestT *_o, const ::flatbuffers::resol
   (void)_resolver;
   { auto _e = cid(); _o->cid = _e; }
   { auto _e = schema(); _o->schema = _e; }
-  { auto _e = user(); if (_e) _o->user = _e->str(); }
+  { auto _e = username(); if (_e) _o->username = _e->str(); }
   { auto _e = password(); if (_e) _o->password = _e->str(); }
 }
 
@@ -2864,13 +2877,13 @@ inline ::flatbuffers::Offset<LoginRequest> LoginRequest::Pack(::flatbuffers::Fla
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const LoginRequestT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
   auto _cid = _o->cid;
   auto _schema = _o->schema;
-  auto _user = _fbb.CreateString(_o->user);
+  auto _username = _fbb.CreateString(_o->username);
   auto _password = _fbb.CreateString(_o->password);
   return nplex::msgs::CreateLoginRequest(
       _fbb,
       _cid,
       _schema,
-      _user,
+      _username,
       _password);
 }
 
@@ -3044,7 +3057,7 @@ inline SessionT *Session::UnPack(const ::flatbuffers::resolver_function_t *_reso
 inline void Session::UnPackTo(SessionT *_o, const ::flatbuffers::resolver_function_t *_resolver) const {
   (void)_o;
   (void)_resolver;
-  { auto _e = user(); if (_e) _o->user = _e->str(); }
+  { auto _e = username(); if (_e) _o->username = _e->str(); }
   { auto _e = address(); if (_e) _o->address = _e->str(); }
   { auto _e = code(); _o->code = _e; }
   { auto _e = since(); _o->since = _e; }
@@ -3059,14 +3072,14 @@ inline ::flatbuffers::Offset<Session> Session::Pack(::flatbuffers::FlatBufferBui
   (void)_rehasher;
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const SessionT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
-  auto _user = _fbb.CreateString(_o->user);
+  auto _username = _fbb.CreateString(_o->username);
   auto _address = _fbb.CreateString(_o->address);
   auto _code = _o->code;
   auto _since = _o->since;
   auto _until = _o->until;
   return nplex::msgs::CreateSession(
       _fbb,
-      _user,
+      _username,
       _address,
       _code,
       _since,
@@ -3194,13 +3207,15 @@ inline ::flatbuffers::Offset<SessionsResponse> SessionsResponse::Pack(::flatbuff
 }
 
 inline SnapshotT::SnapshotT(const SnapshotT &o)
-      : rev(o.rev) {
+      : rev(o.rev),
+        timestamp(o.timestamp) {
   updates.reserve(o.updates.size());
   for (const auto &updates_ : o.updates) { updates.emplace_back((updates_) ? new nplex::msgs::UpdateT(*updates_) : nullptr); }
 }
 
 inline SnapshotT &SnapshotT::operator=(SnapshotT o) FLATBUFFERS_NOEXCEPT {
   std::swap(rev, o.rev);
+  std::swap(timestamp, o.timestamp);
   std::swap(updates, o.updates);
   return *this;
 }
@@ -3215,6 +3230,7 @@ inline void Snapshot::UnPackTo(SnapshotT *_o, const ::flatbuffers::resolver_func
   (void)_o;
   (void)_resolver;
   { auto _e = rev(); _o->rev = _e; }
+  { auto _e = timestamp(); _o->timestamp = _e; }
   { auto _e = updates(); if (_e) { _o->updates.resize(_e->size()); for (::flatbuffers::uoffset_t _i = 0; _i < _e->size(); _i++) { if(_o->updates[_i]) { _e->Get(_i)->UnPackTo(_o->updates[_i].get(), _resolver); } else { _o->updates[_i] = std::unique_ptr<nplex::msgs::UpdateT>(_e->Get(_i)->UnPack(_resolver)); } } } else { _o->updates.resize(0); } }
 }
 
@@ -3227,10 +3243,12 @@ inline ::flatbuffers::Offset<Snapshot> Snapshot::Pack(::flatbuffers::FlatBufferB
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const SnapshotT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
   auto _rev = _o->rev;
+  auto _timestamp = _o->timestamp;
   auto _updates = _o->updates.size() ? _fbb.CreateVector<::flatbuffers::Offset<nplex::msgs::Update>> (_o->updates.size(), [](size_t i, _VectorArgs *__va) { return CreateUpdate(*__va->__fbb, __va->__o->updates[i].get(), __va->__rehasher); }, &_va ) : 0;
   return nplex::msgs::CreateSnapshot(
       _fbb,
       _rev,
+      _timestamp,
       _updates);
 }
 
@@ -3421,7 +3439,7 @@ inline ::flatbuffers::Offset<SubmitResponse> SubmitResponse::Pack(::flatbuffers:
 
 inline UpdateT::UpdateT(const UpdateT &o)
       : rev(o.rev),
-        user(o.user),
+        username(o.username),
         timestamp(o.timestamp),
         tx_type(o.tx_type),
         deletes(o.deletes) {
@@ -3431,7 +3449,7 @@ inline UpdateT::UpdateT(const UpdateT &o)
 
 inline UpdateT &UpdateT::operator=(UpdateT o) FLATBUFFERS_NOEXCEPT {
   std::swap(rev, o.rev);
-  std::swap(user, o.user);
+  std::swap(username, o.username);
   std::swap(timestamp, o.timestamp);
   std::swap(tx_type, o.tx_type);
   std::swap(upserts, o.upserts);
@@ -3449,7 +3467,7 @@ inline void Update::UnPackTo(UpdateT *_o, const ::flatbuffers::resolver_function
   (void)_o;
   (void)_resolver;
   { auto _e = rev(); _o->rev = _e; }
-  { auto _e = user(); if (_e) _o->user = _e->str(); }
+  { auto _e = username(); if (_e) _o->username = _e->str(); }
   { auto _e = timestamp(); _o->timestamp = _e; }
   { auto _e = tx_type(); _o->tx_type = _e; }
   { auto _e = upserts(); if (_e) { _o->upserts.resize(_e->size()); for (::flatbuffers::uoffset_t _i = 0; _i < _e->size(); _i++) { if(_o->upserts[_i]) { _e->Get(_i)->UnPackTo(_o->upserts[_i].get(), _resolver); } else { _o->upserts[_i] = std::unique_ptr<nplex::msgs::KeyValueT>(_e->Get(_i)->UnPack(_resolver)); } } } else { _o->upserts.resize(0); } }
@@ -3465,7 +3483,7 @@ inline ::flatbuffers::Offset<Update> Update::Pack(::flatbuffers::FlatBufferBuild
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const UpdateT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
   auto _rev = _o->rev;
-  auto _user = _fbb.CreateString(_o->user);
+  auto _username = _fbb.CreateString(_o->username);
   auto _timestamp = _o->timestamp;
   auto _tx_type = _o->tx_type;
   auto _upserts = _o->upserts.size() ? _fbb.CreateVector<::flatbuffers::Offset<nplex::msgs::KeyValue>> (_o->upserts.size(), [](size_t i, _VectorArgs *__va) { return CreateKeyValue(*__va->__fbb, __va->__o->upserts[i].get(), __va->__rehasher); }, &_va ) : 0;
@@ -3473,7 +3491,7 @@ inline ::flatbuffers::Offset<Update> Update::Pack(::flatbuffers::FlatBufferBuild
   return nplex::msgs::CreateUpdate(
       _fbb,
       _rev,
-      _user,
+      _username,
       _timestamp,
       _tx_type,
       _upserts,

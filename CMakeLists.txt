@@ -79,7 +79,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy
         "${CMAKE_CURRENT_BINARY_DIR}/buildinfo.hpp"
         "${PROJECT_SOURCE_DIR}/src/buildinfo.hpp"
-    DEPENDS 
+    DEPENDS
         "${CMAKE_CURRENT_BINARY_DIR}/buildinfo.hpp"
     COMMENT "Copying buildinfo.hpp to src directory"
 )

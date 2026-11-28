@@ -19,11 +19,11 @@ namespace tests {
         return result;
     }
 
-    inline nplex::msgs::UpdateT make_update(std::size_t rev, const char *user, std::uint64_t timestamp, std::uint32_t tx_type, const std::vector<nplex::msgs::KeyValueT> &upserts = {}, const std::vector<std::string> &deletes = {})
+    inline nplex::msgs::UpdateT make_update(std::size_t rev, const char *username, std::uint64_t timestamp, std::uint32_t tx_type, const std::vector<nplex::msgs::KeyValueT> &upserts = {}, const std::vector<std::string> &deletes = {})
     {
         nplex::msgs::UpdateT tx;
         tx.rev = rev;
-        tx.user = user;
+        tx.username = username;
         tx.timestamp = timestamp;
         tx.tx_type = tx_type;
         tx.upserts = make_vector_unique_ptr(upserts);

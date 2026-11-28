@@ -178,6 +178,7 @@ TEST_CASE("addr")
     }
 
     // invalid ports
+    CHECK_THROWS_AS(addr_t{"localhost:"}, std::exception);
     CHECK_THROWS_AS(addr_t{"localhost:0"}, std::exception);
     CHECK_THROWS_AS(addr_t{"localhost:xx"}, std::exception);
     CHECK_THROWS_AS(addr_t{"localhost:+1"}, std::exception);

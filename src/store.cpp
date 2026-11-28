@@ -25,11 +25,11 @@ nplex::meta_ptr nplex::store_t::create_meta(const msgs::Update *updmsg)
 {
     gto::cstring user;
     rev_t rev = updmsg->rev();
-    auto user_it = m_users.find(updmsg->user()->c_str());
+    auto user_it = m_users.find(updmsg->username()->c_str());
 
     if (user_it == m_users.end())
     {
-        user = updmsg->user()->c_str();
+        user = updmsg->username()->c_str();
         m_users.emplace(user, 1);
     }
     else

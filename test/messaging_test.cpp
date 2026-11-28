@@ -36,7 +36,7 @@ TEST_CASE("output_msg")
     REQUIRE(parsed_msg != nullptr);
     CHECK(parsed_msg->content_type() == MsgContent::LOGIN_REQUEST);
     CHECK(parsed_msg->content_as_LOGIN_REQUEST()->cid() == 1024);
-    CHECK(parsed_msg->content_as_LOGIN_REQUEST()->user()->str() == "jdoe");
+    CHECK(parsed_msg->content_as_LOGIN_REQUEST()->username()->str() == "jdoe");
     CHECK(parsed_msg->content_as_LOGIN_REQUEST()->password()->str() == "password");
 
     delete[] network_msg.base;

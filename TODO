@@ -9,3 +9,6 @@
 * Add vector<key_t> transaction::get_keys_by_user(const std::string &user, const char *pattern)
 * Add bool transaction::exists(const char *pattern) ?
 * Add size_t transaction::count(const char *pattern) ?
+* Supports environment variable configuration
+  - NPLEX_USER
+  - NPLEX_PASSWORD

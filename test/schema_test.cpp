@@ -30,7 +30,7 @@ TEST_CASE("LoginRequest")
         REQUIRE(ptr);
         CHECK(ptr->cid() == 1);
         CHECK(ptr->schema() == SCHEMA3_HASH);
-        CHECK(ptr->user()->str() == "jdoe");
+        CHECK(ptr->username()->str() == "jdoe");
         CHECK(ptr->password()->str() == "password");
     }
 
@@ -50,7 +50,7 @@ TEST_CASE("LoginRequest")
         REQUIRE(ptr);
         CHECK(ptr->cid() == 1);
         CHECK(ptr->schema() == SCHEMA3_HASH);
-        CHECK(ptr->user()->str() == "jdoe");
+        CHECK(ptr->username()->str() == "jdoe");
         CHECK(ptr->password()->str() == "password");
     }
 }
@@ -187,7 +187,7 @@ TEST_CASE("SnapshotResponse")
         auto tx = ptr->snapshot()->updates()->Get(i);
 
         CHECK(tx->rev() == resp.snapshot->updates[i]->rev);
-        CHECK(tx->user()->str() == resp.snapshot->updates[i]->user);
+        CHECK(tx->username()->str() == resp.snapshot->updates[i]->username);
         CHECK(tx->timestamp() == resp.snapshot->updates[i]->timestamp);
         CHECK(tx->tx_type() == resp.snapshot->updates[i]->tx_type);
 
@@ -275,7 +275,7 @@ TEST_CASE("UpdatesPush")
 
     auto update = ptr->updates()->Get(0);
     CHECK(update->rev() == push.updates[0]->rev);
-    CHECK(update->user()->str() == push.updates[0]->user);
+    CHECK(update->username()->str() == push.updates[0]->username);
     CHECK(update->timestamp() == push.updates[0]->timestamp);
     CHECK(update->tx_type() == push.updates[0]->tx_type);
 
@@ -499,7 +499,7 @@ TEST_CASE("Message")
         REQUIRE(login);
         CHECK(login->cid() == 1);
         CHECK(login->schema() == SCHEMA3_HASH);
-        CHECK(login->user()->str() == "jdoe");
+        CHECK(login->username()->str() == "jdoe");
         CHECK(login->password()->str() == "password");
     }
 
@@ -524,7 +524,7 @@ TEST_CASE("Message")
         REQUIRE(login);
         CHECK(login->cid() == 1);
         CHECK(login->schema() == SCHEMA3_HASH);
-        CHECK(login->user()->str() == "jdoe");
+        CHECK(login->username()->str() == "jdoe");
         CHECK(login->password()->str() == "password");
     }
 }
@@ -551,8 +551,20 @@ TEST_CASE("SessionsResponse")
         5,          // cid
         2048,       // crev
         {
-            { .user = "jdoe", .address = "192.168.1.1:40314", .code = msgs::ExitCode::CONNECTED, .since = 1000, .until = 0 },
-            { .user = "akay", .address = "192.168.1.2:40315", .code = msgs::ExitCode::CONNECTED, .since = 2000, .until = 0 }
+            {
+                .username = "jdoe", 
+                .address = "192.168.1.1:40314", 
+                .code = msgs::ExitCode::CONNECTED, 
+                .since = 1000, 
+                .until = 0
+            },
+            { 
+                .username = "akay", 
+                .address = "192.168.1.2:40315", 
+                .code = msgs::ExitCode::CONNECTED, 
+                .since = 2000, 
+                .until = 0 
+            }
         }
     );
 
@@ -564,8 +576,8 @@ TEST_CASE("SessionsResponse")
     CHECK(ptr->crev() == 2048);
     REQUIRE(ptr->sessions());
     CHECK(ptr->sessions()->size() == 2);
-    CHECK(ptr->sessions()->Get(0)->user()->str() == "jdoe");
-    CHECK(ptr->sessions()->Get(1)->user()->str() == "akay");
+    CHECK(ptr->sessions()->Get(0)->username()->str() == "jdoe");
+    CHECK(ptr->sessions()->Get(1)->username()->str() == "akay");
 }
 
 TEST_CASE("SessionsPush")
@@ -573,7 +585,13 @@ TEST_CASE("SessionsPush")
     SessionsPushT push = nplex::tests::make_sessions_push(
         5,          // cid
         2048,       // crev
-        { .user = "jdoe", .address = "10.0.0.1:55531", .code = msgs::ExitCode::CLOSED_BY_USER, .since = 1000, .until = 9999 }
+        { 
+            .username = "jdoe", 
+            .address = "10.0.0.1:55531", 
+            .code = msgs::ExitCode::CLOSED_BY_USER, 
+            .since = 1000, 
+            .until = 9999
+        }
     );
 
     auto buf = serialize(push);
@@ -583,7 +601,7 @@ TEST_CASE("SessionsPush")
     CHECK(ptr->cid() == 5);
     CHECK(ptr->crev() == 2048);
     REQUIRE(ptr->session());
-    CHECK(ptr->session()->user()->str() == "jdoe");
+    CHECK(ptr->session()->username()->str() == "jdoe");
     CHECK(ptr->session()->code() == msgs::ExitCode::CLOSED_BY_USER);
     CHECK(ptr->session()->since() == 1000);
     CHECK(ptr->session()->until() == 9999);

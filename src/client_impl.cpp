@@ -34,7 +34,7 @@ static nplex::session_t to_session_t(const nplex::msgs::Session *session)
     assert(session != nullptr);
 
     return nplex::session_t{
-        session->user() ? session->user()->str() : std::string{},
+        session->username() ? session->username()->str() : std::string{},
         session->address() ? session->address()->str() : std::string{},
         static_cast<nplex::session_t::code_e>(session->code()),
         nplex::millis_t{static_cast<nplex::millis_t::rep>(session->since())},
