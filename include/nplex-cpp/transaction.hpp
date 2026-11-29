@@ -89,7 +89,7 @@ class transaction
         REJECTED_PERMISSION,        //!< Commit was rejected due to insufficient permissions.
         REJECTED_OLD_REVISION,      //!< Commit was rejected due to an old revision (eg. long-running tx).
         REJECTED_INTEGRITY,         //!< Commit was rejected due to integrity constraints (eg. dirty tx or another tx modified the same key while this tx was being sent).
-        REJECTED_ENSURE,            //!< Commit was rejected due to unsatisfied ensure constraints (eg. another tx altered an ensured key).
+        REJECTED_DEPENDENCY,        //!< Commit was rejected due to unsatisfied depends constraints (eg. another tx altered a depending key).
         REJECTED_OTHER              //!< Commit was rejected due to other reasons.
     };
 
@@ -150,24 +150,24 @@ class transaction
      *   - Consecutive calls with the same key will return the same value, 
      *     even if a commit modified the value in between.
      * 
-     * The 'ensure' flag is used to ensure that an existing key-value pair has 
-     * not been updated or deleted since it was read. This flag applies even in 
-     * 'force' mode. Use this flag to enforce serialization constraints on read 
-     * keys. 
+     * The 'add_dependency' flag is used to ensure that an existing key-value pair 
+     * has not been updated or deleted since it was read. This flag applies even 
+     * in 'force' mode. Use this flag to enforce serialization constraints on 
+     * read keys. 
      * 
-     * Example for the ensure flag:
+     * Example for the add_dependency flag:
      *   - You want to ensure that x = a + b.
      *   - You read a and b, then update x.
-     *   - If you don't mark 'a' and 'b' with 'ensure', a commit may have 
+     *   - If you don't mark 'a' and 'b' with 'add_dependency', a commit may have 
      *     modified the value of 'a' or 'b' in between.
-     *   - If you mark 'a' and 'b' with 'ensure', the commit will fail 
+     *   - If you mark 'a' and 'b' with 'add_dependency', the commit will fail 
      *     if 'a' or 'b' was modified in between.
      * 
-     * @see ensure()
+     * @see depends_on()
      * 
      * @param[in] key The key to read.
-     * @param[in] ensure If true, checks at commit time that the key-value pair 
-     *                   was not modified. It is equivalent to call 'ensure(key)'.
+     * @param[in] add_dependency If true, checks at commit time that the key-value pair 
+     *                   was not modified. It is equivalent to call 'depends_on(key)'.
      * 
      * @return The value associated with the key,
      *         nullptr if not found or previously deleted.
@@ -175,7 +175,7 @@ class transaction
      * 
      * @exception nplex_exception tx-not-open, or invalid-key.
      */
-    virtual value_ptr read(const char *key, bool ensure = false) = 0;
+    virtual value_ptr read(const char *key, bool add_dependency = false) = 0;
 
     /**
      * Read a key-value pair, or return a default value if not found.
@@ -256,8 +256,8 @@ class transaction
      * Caution: Deletion using a pattern does not guarantee that all keys will be removed 
      * at commit time. For example, if you delete a range of values using a pattern, and 
      * then a commit adds a key satisfying the pattern, this new key continues to exist 
-     * even if the current transaction is committed successfully. Use ensure() to avoid 
-     * these cases.
+     * even if the current transaction is committed successfully. Use depends_on() to 
+     * avoid these cases.
      * 
      * @param[in] pattern The pattern to remove (glob format).
      * 
@@ -268,7 +268,7 @@ class transaction
     virtual std::size_t remove(const char *pattern) = 0;
 
     /**
-     * Appends a validation to be done at commit-time.
+     * Appends a dependency to be checked at commit-time.
      * 
      * Deleting, creating, or updating a set of key-values matching a pattern does not 
      * guarantee that you delete, create, or update all database entries matching this 
@@ -276,11 +276,11 @@ class transaction
      * or update an entry satisfying that pattern. To avoid these cases, you can add a 
      * check to validate keys matching a pattern that the condition is fulfilled.
      * 
-     * An ensure is a condition verified at commit time to check that keys satisfying a 
+     * A dependency is a condition verified at commit time to check that keys satisfying a 
      * pattern have not been modified by an intermediate transaction.
      * 
-     * The transaction will be rejected by server if any of the ensures are not met.
-     * Ensures applies even in 'force' mode.
+     * The transaction will be rejected by server if any of the dependencies are not met.
+     * Dependencies applies even in 'force' mode.
      * 
      * Glob patterns are supported (ex: '/users/\*\/error', '/users/jdoe/\**').
      * 
@@ -293,10 +293,10 @@ class transaction
      *   - Condition applies to the database state at transaction creation time.
      * 
      * @example: Verify that nobody modified a fixed key.
-     *     tx.ensure("/users/jdoe/name");
+     *     tx.depends_on("/users/jdoe/name");
      * 
      * @example: Verify that nobody altered a set of keys.
-     *     tx.ensure("/users/\**");
+     *     tx.depends_on("/users/\**");
      *
      * @param[in] pattern The pattern to check.
      * 
@@ -305,7 +305,7 @@ class transaction
      * 
      * @exception nplex_exception tx-not-open.
      */
-    virtual bool ensure(const char *pattern) = 0;
+    virtual bool depends_on(const char *pattern) = 0;
 
     /**
      * Executes the callback function for each key-value.

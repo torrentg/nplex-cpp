@@ -51,17 +51,15 @@ static void measure_latency(const nplex::client_ptr &cli)
     std::cout << "Ping response received in " << ping.get().count() << " microseconds" << std::endl;
 }
 
-static const char *to_str(nplex::session_t::code_e code)
+static const char *to_str(nplex::session_t::status_e status)
 {
-    switch (code)
+    switch (status)
     {
-        case nplex::session_t::code_e::CONNECTED:        return "CONNECTED";
-        case nplex::session_t::code_e::CLOSED_BY_SERVER: return "CLOSED_BY_SERVER";
-        case nplex::session_t::code_e::CLOSED_BY_USER:   return "CLOSED_BY_USER";
-        case nplex::session_t::code_e::COMM_ERROR:       return "COMM_ERROR";
-        case nplex::session_t::code_e::CON_LOST:         return "CON_LOST";
-        case nplex::session_t::code_e::EXCD_LIMITS:      return "EXCD_LIMITS";
-        default:                                         return "UNKNOWN";
+        case nplex::session_t::status_e::CONNECTED:     return "CONNECTED";
+        case nplex::session_t::status_e::SYNCHRONIZING: return "SYNCHRONIZING";
+        case nplex::session_t::status_e::SYNCHRONIZED:  return "SYNCHRONIZED";
+        case nplex::session_t::status_e::DISCONNECTED:  return "DISCONNECTED";
+        default:                                        return "UNKNOWN";
     }
 }
 
@@ -79,11 +77,10 @@ static void print_active_sessions(const nplex::client_ptr &cli)
     for (const auto &session : sessions)
     {
         std::cout << ++index << ". ";
-        std::cout << "user: " << session.user << std::endl;
+        std::cout << "username: " << session.user << std::endl;
         std::cout << "  address: " << session.address << std::endl;
-        std::cout << "  code: " << to_str(session.code) << std::endl;
         std::cout << "  since: " << to_iso8601(session.since) << std::endl;
-        std::cout << "  until: " << (session.until.count() ? to_iso8601(session.until) : std::string{"-"}) << std::endl;
+        std::cout << "  status: " << to_str(session.status) << std::endl;
     }
 }
 

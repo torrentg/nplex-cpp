@@ -356,12 +356,12 @@ TEST_CASE("SubmitRequest")
         CHECK(ptr->deletes()->Get(i)->str() == req.deletes[i]);
     }
 
-    REQUIRE(ptr->ensures());
-    REQUIRE(ptr->ensures()->size() == req.ensures.size());
+    REQUIRE(ptr->depends());
+    REQUIRE(ptr->depends()->size() == req.depends.size());
 
-    for (uoffset_t i = 0; i < ptr->ensures()->size(); i++)
+    for (uoffset_t i = 0; i < ptr->depends()->size(); i++)
     {
-        CHECK(ptr->ensures()->Get(i)->str() == req.ensures[i]);
+        CHECK(ptr->depends()->Get(i)->str() == req.depends[i]);
     }
 }
 
@@ -393,10 +393,10 @@ TEST_CASE("SubmitRequest-hard")
     deletes.push_back(builder.CreateString("key3"));
     deletes.push_back(builder.CreateString("key4"));
 
-    // create vector of ensures
-    std::vector<flatbuffers::Offset<flatbuffers::String>> ensures;
-    ensures.push_back(builder.CreateString("/devices/*"));
-    ensures.push_back(builder.CreateString("/user/**"));
+    // create vector of depends
+    std::vector<flatbuffers::Offset<flatbuffers::String>> depends;
+    depends.push_back(builder.CreateString("/devices/*"));
+    depends.push_back(builder.CreateString("/user/**"));
 
     auto msg = CreateMessage(builder, 
         MsgContent::SUBMIT_REQUEST, 
@@ -406,7 +406,7 @@ TEST_CASE("SubmitRequest-hard")
             1,          // tx_type
             builder.CreateVector(upserts),
             builder.CreateVector(deletes),
-            builder.CreateVector(ensures),
+            builder.CreateVector(depends),
             true
         ).Union()
     );
@@ -430,8 +430,8 @@ TEST_CASE("SubmitRequest-hard")
     CHECK(submit->upserts()->size() == 2);
     REQUIRE(submit->deletes());
     CHECK(submit->deletes()->size() == 2);
-    REQUIRE(submit->ensures());
-    CHECK(submit->ensures()->size() == 2);
+    REQUIRE(submit->depends());
+    CHECK(submit->depends()->size() == 2);
     CHECK(submit->force());
 }
 
@@ -554,16 +554,14 @@ TEST_CASE("SessionsResponse")
             {
                 .username = "jdoe", 
                 .address = "192.168.1.1:40314", 
-                .code = msgs::ExitCode::CONNECTED, 
                 .since = 1000, 
-                .until = 0
+                .status = msgs::SessionStatus::CONNECTED
             },
             { 
                 .username = "akay", 
                 .address = "192.168.1.2:40315", 
-                .code = msgs::ExitCode::CONNECTED, 
                 .since = 2000, 
-                .until = 0 
+                .status = msgs::SessionStatus::CONNECTED
             }
         }
     );
@@ -588,9 +586,8 @@ TEST_CASE("SessionsPush")
         { 
             .username = "jdoe", 
             .address = "10.0.0.1:55531", 
-            .code = msgs::ExitCode::CLOSED_BY_USER, 
             .since = 1000, 
-            .until = 9999
+            .status = msgs::SessionStatus::DISCONNECTED
         }
     );
 
@@ -602,7 +599,6 @@ TEST_CASE("SessionsPush")
     CHECK(ptr->crev() == 2048);
     REQUIRE(ptr->session());
     CHECK(ptr->session()->username()->str() == "jdoe");
-    CHECK(ptr->session()->code() == msgs::ExitCode::CLOSED_BY_USER);
+    CHECK(ptr->session()->status() == msgs::SessionStatus::DISCONNECTED);
     CHECK(ptr->session()->since() == 1000);
-    CHECK(ptr->session()->until() == 9999);
 }

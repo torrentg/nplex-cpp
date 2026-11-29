@@ -91,7 +91,7 @@ nplex::rev_t nplex::transaction_impl::rev() const
     }
 }
 
-nplex::value_ptr nplex::transaction_impl::read(const char *key, bool ensure)
+nplex::value_ptr nplex::transaction_impl::read(const char *key, bool add_dependency)
 {
     if (!is_valid_key(key))
         throw nplex_exception("Trying to read an invalid key: {}", key);
@@ -118,8 +118,8 @@ nplex::value_ptr nplex::transaction_impl::read(const char *key, bool ensure)
             m_dirty = true;
         }
 
-        if (ensure)
-            this->ensure(key);
+        if (add_dependency)
+            this->depends_on(key);
 
         return std::get<value_ptr>(it_tx->second);
     }
@@ -140,8 +140,8 @@ nplex::value_ptr nplex::transaction_impl::read(const char *key, bool ensure)
     if (m_isolation_level != transaction::isolation_e::READ_COMMITTED)
         m_items.emplace(it_store->first, std::make_tuple(action_e::READ, it_store->second));
 
-    if (ensure)
-        this->ensure(key);
+    if (add_dependency)
+        this->depends_on(key);
 
     return it_store->second;
 }
@@ -303,7 +303,7 @@ std::size_t nplex::transaction_impl::remove(const char *pattern)
     return ret;
 }
 
-bool nplex::transaction_impl::ensure(const char *pattern)
+bool nplex::transaction_impl::depends_on(const char *pattern)
 {
     if (!pattern)
         return false;
@@ -313,8 +313,8 @@ bool nplex::transaction_impl::ensure(const char *pattern)
 
     std::lock_guard<decltype(m_mutex_items)> lock_items(m_mutex_items);
 
-    if (!m_ensures.contains(pattern))
-        m_ensures.emplace(pattern);
+    if (!m_depends.contains(pattern))
+        m_depends.emplace(pattern);
 
     return true;
 }
@@ -473,15 +473,15 @@ void nplex::transaction_impl::update(const std::vector<change_t> &changes)
             break;
     }
 
-    if (m_dirty || m_ensures.empty())
+    if (m_dirty || m_depends.empty())
         return;
 
     // Checking validations
     for (const auto &change : changes)
     {
-        for (const auto &ensure : m_ensures)
+        for (const auto &depend : m_depends)
         {
-            if (!glob_match(change.key.data(), ensure.data()))
+            if (!glob_match(change.key.data(), depend.data()))
                 continue;
 
             m_dirty = true;
@@ -649,9 +649,9 @@ void nplex::transaction_impl::set_submit_result(msgs::SubmitCode code)
             set_state(state_e::REJECTED);
             m_promise.set_value(submit_e::REJECTED_INTEGRITY);
             break;
-        case msgs::SubmitCode::REJECTED_ENSURE:
+        case msgs::SubmitCode::REJECTED_DEPENDENCY:
             set_state(state_e::REJECTED);
-            m_promise.set_value(submit_e::REJECTED_ENSURE);
+            m_promise.set_value(submit_e::REJECTED_DEPENDENCY);
             break;
         default:
             set_state(state_e::REJECTED);

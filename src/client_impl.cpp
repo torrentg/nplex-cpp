@@ -22,10 +22,27 @@ static const char * to_str(nplex::client_impl::state_e state)
         case nplex::client_impl::state_e::AUTHENTICATED:     return "AUTHENTICATED";
         case nplex::client_impl::state_e::LOADING_SNAPSHOT:  return "LOADING_SNAPSHOT";
         case nplex::client_impl::state_e::INITIALIZED:       return "INITIALIZED";
-        case nplex::client_impl::state_e::SYNCING:           return "SYNCING";
-        case nplex::client_impl::state_e::SYNCED:            return "SYNCED";
+        case nplex::client_impl::state_e::SYNCHRONIZING:     return "SYNCHRONIZING";
+        case nplex::client_impl::state_e::SYNCHRONIZED:      return "SYNCHRONIZED";
         case nplex::client_impl::state_e::CLOSED:            return "CLOSED";
         default:                                             return "UNKNOWN";
+    }
+}
+
+static nplex::session_t::status_e convert(nplex::msgs::SessionStatus status)
+{
+    switch (status)
+    {
+        case nplex::msgs::SessionStatus::CONNECTED:
+            return nplex::session_t::status_e::CONNECTED;
+        case nplex::msgs::SessionStatus::SYNCHRONIZING:
+            return nplex::session_t::status_e::SYNCHRONIZING;
+        case nplex::msgs::SessionStatus::SYNCHRONIZED:
+            return nplex::session_t::status_e::SYNCHRONIZED;
+        case nplex::msgs::SessionStatus::DISCONNECTED:
+            return nplex::session_t::status_e::DISCONNECTED;
+        default:
+            return nplex::session_t::status_e::CONNECTED;
     }
 }
 
@@ -36,9 +53,8 @@ static nplex::session_t to_session_t(const nplex::msgs::Session *session)
     return nplex::session_t{
         session->username() ? session->username()->str() : std::string{},
         session->address() ? session->address()->str() : std::string{},
-        static_cast<nplex::session_t::code_e>(session->code()),
         nplex::millis_t{static_cast<nplex::millis_t::rep>(session->since())},
-        nplex::millis_t{static_cast<nplex::millis_t::rep>(session->until())}
+        ::convert(session->status())
     };
 }
 
@@ -350,7 +366,7 @@ bool nplex::client_impl::wait_for_synced(millis_t timeout)
         auto s = m_state.load();
         if (s == state_e::CLOSED)
             throw nplex_exception("client is closed");
-        return (s == state_e::SYNCED);
+        return (s == state_e::SYNCHRONIZED);
     })) {
         return false;
     }
@@ -882,7 +898,7 @@ void nplex::client_impl::process_login_resp(connection *con, const nplex::msgs::
     // Case: initialized
     if (m_initialized.load())
     {
-        set_state(state_e::SYNCING);
+        set_state(state_e::SYNCHRONIZING);
         m_data_cid = m_correlation++;
 
         send(
@@ -898,7 +914,7 @@ void nplex::client_impl::process_login_resp(connection *con, const nplex::msgs::
     // Case: no snapshot required
     if (m_rev0 == 0 )
     {
-        set_state(state_e::SYNCING);
+        set_state(state_e::SYNCHRONIZING);
         m_data_cid = m_correlation++;
 
         send(
@@ -961,7 +977,7 @@ void nplex::client_impl::process_snapshot_resp(const nplex::msgs::SnapshotRespon
 
     m_initialized = true;
     set_state(state_e::INITIALIZED);
-    set_state(state_e::SYNCING);
+    set_state(state_e::SYNCHRONIZING);
     m_data_cid = m_correlation++;
 
     send(
@@ -976,7 +992,7 @@ void nplex::client_impl::process_updates_resp(const nplex::msgs::UpdatesResponse
 {
     assert(m_loop_thread_id == std::this_thread::get_id());
 
-    if (m_state != state_e::SYNCING || resp->cid() != m_data_cid) {
+    if (m_state != state_e::SYNCHRONIZING || resp->cid() != m_data_cid) {
         m_con->disconnect(ERR_MSG_UNEXPECTED);
         return;
     }
@@ -996,7 +1012,7 @@ void nplex::client_impl::process_updates_resp(const nplex::msgs::UpdatesResponse
 
     // Case: snapshot has same rev than current rev
     if (m_store->m_rev == resp->crev())
-        set_state(state_e::SYNCED);
+        set_state(state_e::SYNCHRONIZED);
 }
 
 void nplex::client_impl::process_submit_resp(const nplex::msgs::SubmitResponse *resp)
@@ -1093,8 +1109,8 @@ void nplex::client_impl::process_updates_push(const nplex::msgs::UpdatesPush *re
         {
             process_update(upd);
 
-            if (m_state == state_e::SYNCING && upd->rev() == resp->crev())
-                set_state(state_e::SYNCED);
+            if (m_state == state_e::SYNCHRONIZING && upd->rev() == resp->crev())
+                set_state(state_e::SYNCHRONIZED);
         }
     }
 }

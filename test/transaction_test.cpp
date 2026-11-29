@@ -429,16 +429,16 @@ TEST_CASE("transaction_for_each")
     }
 }
 
-TEST_CASE("transaction_ensure")
+TEST_CASE("transaction_depends")
 {
     store_ptr store = make_basic_store();
     std::vector<nplex::change_t> changes;
     auto tx = std::make_shared<transaction_test>(store, transaction::isolation_e::READ_COMMITTED);
 
-    SUBCASE("ensure_all")
+    SUBCASE("depends_all")
     {
         // any change will make the transaction dirty
-        REQUIRE_NOTHROW(tx->ensure("**"));
+        REQUIRE_NOTHROW(tx->depends_on("**"));
 
         // updating key1
         tx->set_dirty(false);
@@ -476,10 +476,10 @@ TEST_CASE("transaction_ensure")
         CHECK(tx->is_dirty());
     }
 
-    SUBCASE("ensure_some")
+    SUBCASE("depends_some")
     {
         // any change on keys matching key1* will make the transaction dirty
-        REQUIRE_NOTHROW(tx->ensure("key1*"));
+        REQUIRE_NOTHROW(tx->depends_on("key1*"));
 
         // updating key1
         tx->set_dirty(false);
@@ -515,9 +515,9 @@ TEST_CASE("transaction_ensure")
         CHECK(tx->is_dirty());
     }
 
-    SUBCASE("ensure_error_not_open")
+    SUBCASE("depends_error_not_open")
     {
         tx->set_state(transaction::state_e::COMMITTED);
-        CHECK_THROWS_AS(tx->ensure("key1"), nplex_exception);
+        CHECK_THROWS_AS(tx->depends_on("key1"), nplex_exception);
     }
 }

@@ -50,7 +50,7 @@ using const_meta_ptr = std::shared_ptr<const meta_t>;
  */
 class value_t
 {
-  public:  // methods
+  public:  // Methods
 
     // Constructor.
     value_t(const gto::cstring &data, std::shared_ptr<meta_t> meta) : m_data{data}, m_meta{meta} {}
@@ -88,12 +88,12 @@ class value_t
         }
     }
 
-  private:  // types
+  private:  // Types
 
     static const gto::cstring EMPTY;
     friend struct store_t;
 
-  private:  // members
+  private:  // Members
 
     gto::cstring m_data;
     meta_ptr m_meta;
@@ -124,20 +124,17 @@ struct change_t
  */
 struct session_t
 {
-    enum class code_e : std::uint8_t {
+    enum class status_e : std::uint8_t {
         CONNECTED,
-        CLOSED_BY_SERVER,
-        CLOSED_BY_USER,
-        COMM_ERROR,
-        CON_LOST,
-        EXCD_LIMITS
+        SYNCHRONIZING,
+        SYNCHRONIZED,
+        DISCONNECTED
     };
 
     std::string user;       //!< User name
-    std::string address;    //!< Peer address (IP)
-    code_e code;            //!< Exit code (0 means connected)
+    std::string address;    //!< Peer address (host:port)
     millis_t since;         //!< Connection start (UTC millis since epoch)
-    millis_t until;         //!< Disconnection time (0 if still active)
+    status_e status;        //!< Session status
 };
 
 } // namespace nplex

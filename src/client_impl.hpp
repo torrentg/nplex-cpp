@@ -112,8 +112,8 @@ class client_impl final : public client, public loggable, public std::enable_sha
         AUTHENTICATED,          //!< Successfully authenticated in a server.
         LOADING_SNAPSHOT,       //!< Loading snapshot from server.
         INITIALIZED,            //!< Snapshot loaded at initial revision.
-        SYNCING,                //!< Syncing with server (receiving updates from initial rev to current rev).
-        SYNCED,                 //!< Synced with server, waiting for new updates.
+        SYNCHRONIZING,          //!< Syncing with server (receiving updates from initial rev to current rev).
+        SYNCHRONIZED,           //!< Synced with server, waiting for new updates.
         CLOSED                  //!< Database not available.
     };
 
@@ -128,7 +128,7 @@ class client_impl final : public client, public loggable, public std::enable_sha
     client & set_initial_rev(rev_t rev) override;
 
     bool is_populated() const override { return m_initialized.load(); }
-    bool is_synced() const override { return m_state.load() == state_e::SYNCED; }
+    bool is_synced() const override { return m_state.load() == state_e::SYNCHRONIZED; }
     bool is_closed() const override { return m_state.load() == state_e::CLOSED; }
     bool is_running() const { return m_running.load(); }
 

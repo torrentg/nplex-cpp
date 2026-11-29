@@ -79,16 +79,14 @@ static const char *to_string(nplex::change_t::action_e action)
     return "UNKNOWN";
 }
 
-static const char *to_string(nplex::session_t::code_e code)
+static const char *to_string(nplex::session_t::status_e status)
 {
-    switch (code)
+    switch (status)
     {
-        case nplex::session_t::code_e::CONNECTED:        return "CONNECTED";
-        case nplex::session_t::code_e::CLOSED_BY_SERVER: return "CLOSED_BY_SERVER";
-        case nplex::session_t::code_e::CLOSED_BY_USER:   return "CLOSED_BY_USER";
-        case nplex::session_t::code_e::COMM_ERROR:       return "COMM_ERROR";
-        case nplex::session_t::code_e::CON_LOST:         return "CON_LOST";
-        case nplex::session_t::code_e::EXCD_LIMITS:      return "EXCD_LIMITS";
+        case nplex::session_t::status_e::CONNECTED:     return "CONNECTED";
+        case nplex::session_t::status_e::SYNCHRONIZING: return "SYNCHRONIZING";
+        case nplex::session_t::status_e::SYNCHRONIZED:  return "SYNCHRONIZED";
+        case nplex::session_t::status_e::DISCONNECTED:  return "DISCONNECTED";
     }
 
     return "UNKNOWN";
@@ -177,7 +175,7 @@ static void json_append_keyval(const nplex::key_t &key, const nplex::value_t &va
 static void json_append_session(const nplex::session_t &session, std::string &out)
 {
     out += "{";
-    json_append_text("user", out);
+    json_append_text("username", out);
     out += ":";
     json_append_escaped_text(session.user, out);
     out += ",";
@@ -190,39 +188,11 @@ static void json_append_session(const nplex::session_t &session, std::string &ou
     json_append_text("since", out);
     out += ":";
     json_append_text(nplex::to_iso8601(session.since), out);
-    out += "}";
-}
-
-static void json_append_event_session(const nplex::session_t &session, std::string &out)
-{
-    out += "{";
-    json_append_text("user", out);
-    out += ":";
-    json_append_escaped_text(session.user, out);
     out += ",";
 
-    json_append_text("address", out);
+    json_append_text("status", out);
     out += ":";
-    json_append_escaped_text(session.address, out);
-    out += ",";
-
-    json_append_text("code", out);
-    out += ":";
-    json_append_text(to_string(session.code), out);
-    out += ",";
-
-    json_append_text("since", out);
-    out += ":";
-    json_append_text(nplex::to_iso8601(session.since), out);
-
-    if (session.until.count() != 0)
-    {
-        out += ",";
-        json_append_text("until", out);
-        out += ":";
-        json_append_text(nplex::to_iso8601(session.until), out);
-    }
-
+    json_append_text(to_string(session.status), out);
     out += "}";
 }
 
@@ -234,7 +204,7 @@ static void json_append_event_data(const nplex::const_meta_ptr &meta, const std:
     json_append_number(meta ? meta->rev : 0, out);
     out += ",";
 
-    json_append_text("user", out);
+    json_append_text("username", out);
     out += ":";
     json_append_escaped_text(meta ? meta->user.view() : std::string_view{}, out);
     out += ",";
@@ -323,7 +293,7 @@ std::string nplex::event_session_to_json(const session_t &session)
     str += "{";
     json_append_text("event_session", str);
     str += ":";
-    json_append_event_session(session, str);
+    json_append_session(session, str);
     str += "}";
 
     return str;

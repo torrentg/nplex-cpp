@@ -122,7 +122,7 @@ flatbuffers::DetachedBuffer nplex::create_submit_request(std::size_t cid, rev_t 
     FlatBufferBuilder builder;
     std::vector<Offset<KeyValue>> upserts;
     std::vector<Offset<String>> deletes;
-    std::vector<Offset<String>> ensures;
+    std::vector<Offset<String>> depends;
 
     for (const auto &item : tx->items())
     {
@@ -150,9 +150,9 @@ flatbuffers::DetachedBuffer nplex::create_submit_request(std::size_t cid, rev_t 
         }
     }
 
-    for (const auto &item : tx->ensures())
+    for (const auto &item : tx->depends())
     {
-        ensures.push_back(builder.CreateString(item));
+        depends.push_back(builder.CreateString(item));
     }
 
     auto msg = CreateMessage(builder, 
@@ -163,7 +163,7 @@ flatbuffers::DetachedBuffer nplex::create_submit_request(std::size_t cid, rev_t 
             tx->type(),
             builder.CreateVector(upserts),
             builder.CreateVector(deletes),
-            builder.CreateVector(ensures),
+            builder.CreateVector(depends),
             force
         ).Union()
     );
