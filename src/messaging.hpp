@@ -71,7 +71,8 @@ flatbuffers::DetachedBuffer create_ping_request(std::size_t cid, const std::stri
 flatbuffers::DetachedBuffer create_login_request(std::size_t cid, const std::string &user, const std::string &password);
 flatbuffers::DetachedBuffer create_snapshot_request(std::size_t cid, rev_t rev);
 flatbuffers::DetachedBuffer create_updates_request(std::size_t cid, rev_t rev);
-flatbuffers::DetachedBuffer create_submit_request(std::size_t cid, rev_t crev, bool force, const tx_impl_ptr &tx);
+flatbuffers::DetachedBuffer create_submit_request(std::size_t cid, rev_t urev, bool force, const tx_impl_ptr &tx);
 flatbuffers::DetachedBuffer create_sessions_request(std::size_t cid, bool stream);
+flatbuffers::DetachedBuffer create_updates_ack(rev_t urev);
 
 } // namespace nplex

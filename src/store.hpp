@@ -27,13 +27,17 @@ namespace msgs {
  * @note This class is not copyable nor movable due to mutex.
  * @note This class is not thread-safe, the user must lock the mutex.
  */
-struct store_t
+class store_t
 {
+  public:
+
     rev_t m_rev = 0;
     mutable std::recursive_mutex m_mutex;
     std::map<key_t, value_ptr, gto::cstring_compare> m_data;
     std::map<rev_t, meta_ptr> m_metas;
     std::map<gto::cstring, std::uint32_t, gto::cstring_compare> m_users; // value=num_refs
+
+  public:
 
     /**
      * Return the current revision of the database.

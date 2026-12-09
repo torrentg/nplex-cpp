@@ -35,10 +35,10 @@ static nplex::session_t::status_e convert(nplex::msgs::SessionStatus status)
     {
         case nplex::msgs::SessionStatus::CONNECTED:
             return nplex::session_t::status_e::CONNECTED;
-        case nplex::msgs::SessionStatus::SYNCHRONIZING:
-            return nplex::session_t::status_e::SYNCHRONIZING;
-        case nplex::msgs::SessionStatus::SYNCHRONIZED:
-            return nplex::session_t::status_e::SYNCHRONIZED;
+        case nplex::msgs::SessionStatus::CATCHING_UP:
+            return nplex::session_t::status_e::CATCHING_UP;
+        case nplex::msgs::SessionStatus::LIVE:
+            return nplex::session_t::status_e::LIVE;
         case nplex::msgs::SessionStatus::DISCONNECTED:
             return nplex::session_t::status_e::DISCONNECTED;
         default:
@@ -143,34 +143,34 @@ nplex::client_impl::client_impl(const client_params_t &params) :
     m_store = std::make_shared<store_t>();
     m_manager = std::make_shared<manager>();
 
-    // initialize the event loop
+    // Initialize the event loop
     if ((rc = uv_loop_init(&m_loop)) != 0)
         throw nplex_exception(uv_strerror(rc));
     m_loop.data = this;
 
-    // initialize the connection-lost timer
+    // Initialize the connection-lost timer
     if ((rc = uv_timer_init(&m_loop, &m_timer_con_lost)) != 0)
         throw nplex_exception(uv_strerror(rc));
     m_timer_con_lost.data = this;
 
-    // initialize the reconnect timer
+    // Initialize the reconnect timer
     if ((rc = uv_timer_init(&m_loop, &m_timer_reconnect)) != 0)
         throw nplex_exception(uv_strerror(rc));
     m_timer_reconnect.data = this;
 
-    // install the async handler
+    // Install the async handler
     if ((rc = uv_async_init(&m_loop, &m_async_command, ::cb_process_async_commands)) != 0)
         throw nplex_exception(uv_strerror(rc));
     m_async_command.data = this;
 
-    // install the SIGINT (Ctrl-C) handler
+    // Install the SIGINT (Ctrl-C) handler
     if ((rc = uv_signal_init(&m_loop, &m_signal_sigint)) != 0)
         throw nplex_exception(uv_strerror(rc));
     m_signal_sigint.data = this;
     if ((rc = uv_signal_start(&m_signal_sigint, ::cb_signal_sigint, SIGINT)) != 0)
         throw nplex_exception(uv_strerror(rc));
 
-    // create connections
+    // Create connections
     for (const auto &server : m_params.servers)
         m_connections.push_back(connection::create(addr_t{server}, &m_loop, m_params.connection));
 }
@@ -236,7 +236,7 @@ void nplex::client_impl::run(std::stop_token st) noexcept
         try {
             push_command(std::make_unique<close_cmd_t>());
         } catch (...) {
-            // last resort (not thread-safe, undefined behavior)
+            // Last resort (not thread-safe, undefined behavior)
             uv_stop(&m_loop);
         }
     });
@@ -289,13 +289,13 @@ void nplex::client_impl::cancel_requests()
 {
     assert(m_loop_thread_id == std::this_thread::get_id());
 
-    // cancel ongoing requests
+    // Cancel ongoing requests
     while (!m_requests.empty()) {
         auto req = m_requests.pop();
         req->cancel();
     }
 
-    // cancel ongoing transactions
+    // Cancel ongoing transactions
     while (!m_accepted.empty()) {
         auto req = m_accepted.pop();
         req->cancel();
@@ -545,7 +545,7 @@ void nplex::client_impl::on_connection_closed(connection *con)
         log_debug("Unable to connect to any server");
 
         std::int32_t wait_time = -1;
-        
+
         try {
             wait_time = m_manager->on_connection_failed(*this);
         } catch (const std::exception &e) {
@@ -556,13 +556,13 @@ void nplex::client_impl::on_connection_closed(connection *con)
             wait_time = -1;
         }
 
-        // case: do not reconnect
+        // Case: do not reconnect
         if (wait_time < 0) {
             abort("Client closed by manager");
             return;
         }
 
-        // case: re-schedule reconnection
+        // Case: re-schedule reconnection
         schedule_reconnect(static_cast<std::uint32_t>(wait_time));
         return;
     }
@@ -581,14 +581,14 @@ void nplex::client_impl::on_connection_closed(connection *con)
     // Cancel ongoing requests and transactions
     cancel_requests();
 
-    // close timers
+    // Close timers
     if (is_timer_active(&m_timer_con_lost)) {
         log_trace("Connection-lost timer stopped");
         uv_timer_stop(&m_timer_con_lost);
     }
 
     bool retry = false;
-    
+
     try {
         retry = m_manager->on_connection_lost(*this, con->addr().str());
     } catch (const std::exception &e) {
@@ -603,7 +603,7 @@ void nplex::client_impl::on_connection_closed(connection *con)
         try_to_connect();
         return;
     }
-    
+
     abort("Client closed by manager");
 }
 
@@ -629,7 +629,7 @@ void nplex::client_impl::push_command(command_ptr &&cmd)
 
     std::lock_guard<std::mutex> lock_commands(m_mutex_commands);
 
-    // worst scenario: max_active_txs + close + ping + fetch_sessions
+    // Worst scenario: max_active_txs + close + ping + fetch_sessions
     if (m_commands.size() >= m_params.max_active_txs + 3)
         throw nplex_exception("command queue overflow");
 
@@ -709,7 +709,7 @@ void nplex::client_impl::process_submit_cmd(command_ptr &&cmd)
 void nplex::client_impl::process_ping_cmd(command_ptr &&cmd)
 {
     assert(m_loop_thread_id == std::this_thread::get_id());
-    
+
     auto *req = dynamic_cast<ping_req_t*>(cmd.get());
 
     if (!m_con) {
@@ -772,7 +772,7 @@ void nplex::client_impl::on_msg_received(connection *con, const msgs::Message *m
         return;
     }
 
-    log((msg->content_type() == MsgContent::KEEPALIVE_PUSH ? logger::log_level_e::TRACE : logger::log_level_e::DEBUG),
+    log((msg->content_type() == MsgContent::KEEPALIVE ? logger::log_level_e::TRACE : logger::log_level_e::DEBUG),
         "Received {} from {}", EnumNameMsgContent(msg->content_type()), con->addr().str());
 
     if (msg->content_type() == MsgContent::LOGIN_RESPONSE) {
@@ -807,12 +807,12 @@ void nplex::client_impl::on_msg_received(connection *con, const msgs::Message *m
             break;
 
         [[likely]]
-        case MsgContent::KEEPALIVE_PUSH:
-            process_keepalive_push(msg->content_as_KEEPALIVE_PUSH());
+        case MsgContent::KEEPALIVE:
+            process_keepalive(msg->content_as_KEEPALIVE());
             break;
 
         case MsgContent::PING_RESPONSE:
-            process_ping_resp(msg->content_as_PING_RESPONSE());
+            process_ping_response(msg->content_as_PING_RESPONSE());
             break;
 
         case MsgContent::SESSIONS_RESPONSE:
@@ -1011,8 +1011,10 @@ void nplex::client_impl::process_updates_resp(const nplex::msgs::UpdatesResponse
     }
 
     // Case: snapshot has same rev than current rev
-    if (m_store->m_rev == resp->crev())
+    if (m_store->m_rev == resp->crev()) {
+        send(create_updates_ack(m_store->m_rev));
         set_state(state_e::SYNCHRONIZED);
+    }
 }
 
 void nplex::client_impl::process_submit_resp(const nplex::msgs::SubmitResponse *resp)
@@ -1106,12 +1108,17 @@ void nplex::client_impl::process_updates_push(const nplex::msgs::UpdatesPush *re
     if (updates)
     {
         for (auto upd : *updates)
-        {
             process_update(upd);
+    }
 
-            if (m_state == state_e::SYNCHRONIZING && upd->rev() == resp->crev())
-                set_state(state_e::SYNCHRONIZED);
-        }
+    if (resp->urev() >= m_store->m_rev)
+    {
+        m_store->m_rev = resp->urev();
+
+        send(create_updates_ack(resp->urev()));
+
+        if (m_state == state_e::SYNCHRONIZING && resp->crev() == resp->urev())
+            set_state(state_e::SYNCHRONIZED);
     }
 }
 
@@ -1146,12 +1153,12 @@ void nplex::client_impl::process_update(const nplex::msgs::Update *upd)
 {
     assert(m_loop_thread_id == std::this_thread::get_id());
 
-    // update the store and get the list of changes
+    // Update the store and get the list of changes
     auto [changes, meta] = m_store->update(upd);
     assert(meta && meta->rev == upd->rev());
     log_debug("Store updated to rev {} with {} changes", meta->rev, changes.size());
 
-    // discard accepted transactions with erev < meta->rev
+    // Discard accepted transactions with erev < meta->rev
     while (!m_accepted.empty() && m_accepted.front()->erev < meta->rev) {
         log_error("Discarding accepted tx with erev {} at rev {}", m_accepted.front()->erev, meta->rev);
         auto req = m_accepted.pop();
@@ -1161,7 +1168,7 @@ void nplex::client_impl::process_update(const nplex::msgs::Update *upd)
 
     std::size_t num_unused_txs = 0;
 
-    // update current transactions
+    // Update current transactions
     {
         std::lock_guard<std::mutex> lock_transactions(m_mutex_transactions);
 
@@ -1197,18 +1204,18 @@ void nplex::client_impl::process_update(const nplex::msgs::Update *upd)
         }
     }
 
-    // remove unused transactions
+    // Remove unused transactions
     if (num_unused_txs > 0)
         purge_unused_txs();
 
-    // confirm committed transaction (if any)
+    // Confirm committed transaction (if any)
     if (!m_accepted.empty() && m_accepted.front()->erev == meta->rev) {
         auto req = m_accepted.pop();
         req->tx->confirm_commit(meta->rev);
         log_debug("Tx committed in {} usec", std::chrono::duration_cast<usec>(clock::now() - req->t0).count());
     }
 
-    // update business objects and trigger actions through the reactor
+    // Update business objects and trigger actions through the reactor
     if (m_reactor)
     {
         auto t0 = clock::now();
@@ -1227,17 +1234,17 @@ void nplex::client_impl::process_update(const nplex::msgs::Update *upd)
     }
 }
 
-void nplex::client_impl::process_keepalive_push(const nplex::msgs::KeepAlivePush *resp)
+void nplex::client_impl::process_keepalive(const nplex::msgs::KeepAlive *resp)
 {
     assert(m_loop_thread_id == std::this_thread::get_id());
 
     UNUSED(resp);
 
-    // do nothing
-    // catched by report_server_activity
+    // Do nothing
+    // Caught by report_server_activity
 }
 
-void nplex::client_impl::process_ping_resp(const nplex::msgs::PingResponse *resp)
+void nplex::client_impl::process_ping_response(const nplex::msgs::PingResponse *resp)
 {
     assert(m_loop_thread_id == std::this_thread::get_id());
 
@@ -1258,7 +1265,7 @@ void nplex::client_impl::process_ping_resp(const nplex::msgs::PingResponse *resp
 nplex::tx_ptr nplex::client_impl::create_tx(transaction::isolation_e isolation, bool read_only)
 {
     if (is_closed())
-        throw nplex_exception("Client is closed");
+        throw nplex_exception("client is closed");
 
     purge_unused_txs();
 
@@ -1266,7 +1273,7 @@ nplex::tx_ptr nplex::client_impl::create_tx(transaction::isolation_e isolation, 
 
     size_t num_txs = m_transactions.size();
     if (num_txs >= m_params.max_active_txs)
-        throw nplex_exception("Too many concurrent transactions (max={})", m_params.max_active_txs);
+        throw nplex_exception("too many concurrent transactions (max={})", m_params.max_active_txs);
 
     auto tx = std::make_shared<transaction_impl>(shared_from_this(), isolation, read_only);
     m_transactions.insert(tx);
@@ -1277,7 +1284,7 @@ nplex::tx_ptr nplex::client_impl::create_tx(transaction::isolation_e isolation, 
 std::future<nplex::client::usec> nplex::client_impl::ping(const std::string &payload) 
 {
     if (is_closed())
-        throw nplex_exception("Client is closed");
+        throw nplex_exception("client is closed");
 
     auto req = std::make_unique<ping_req_t>(payload);
     auto future = req->promise.get_future();

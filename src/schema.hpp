@@ -20,9 +20,9 @@ struct Acl;
 struct AclBuilder;
 struct AclT;
 
-struct KeepAlivePush;
-struct KeepAlivePushBuilder;
-struct KeepAlivePushT;
+struct KeepAlive;
+struct KeepAliveBuilder;
+struct KeepAliveT;
 
 struct KeyValue;
 struct KeyValueBuilder;
@@ -88,6 +88,10 @@ struct Update;
 struct UpdateBuilder;
 struct UpdateT;
 
+struct UpdatesAck;
+struct UpdatesAckBuilder;
+struct UpdatesAckT;
+
 struct UpdatesPush;
 struct UpdatesPushBuilder;
 struct UpdatesPushT;
@@ -104,9 +108,9 @@ enum class LoginCode : int8_t {
   AUTHORIZED = 0,
   INVALID_CREDENTIALS = 1,
   TOO_MANY_CONNECTIONS = 2,
-  UNSUPPORTED_SCHEMA = 3,
+  UNSUPPORTED_API = 3,
   MIN = AUTHORIZED,
-  MAX = UNSUPPORTED_SCHEMA
+  MAX = UNSUPPORTED_API
 };
 
 inline const LoginCode (&EnumValuesLoginCode())[4] {
@@ -114,7 +118,7 @@ inline const LoginCode (&EnumValuesLoginCode())[4] {
     LoginCode::AUTHORIZED,
     LoginCode::INVALID_CREDENTIALS,
     LoginCode::TOO_MANY_CONNECTIONS,
-    LoginCode::UNSUPPORTED_SCHEMA
+    LoginCode::UNSUPPORTED_API
   };
   return values;
 }
@@ -124,44 +128,44 @@ inline const char * const *EnumNamesLoginCode() {
     "AUTHORIZED",
     "INVALID_CREDENTIALS",
     "TOO_MANY_CONNECTIONS",
-    "UNSUPPORTED_SCHEMA",
+    "UNSUPPORTED_API",
     nullptr
   };
   return names;
 }
 
 inline const char *EnumNameLoginCode(LoginCode e) {
-  if (::flatbuffers::IsOutRange(e, LoginCode::AUTHORIZED, LoginCode::UNSUPPORTED_SCHEMA)) return "";
+  if (::flatbuffers::IsOutRange(e, LoginCode::AUTHORIZED, LoginCode::UNSUPPORTED_API)) return "";
   const size_t index = static_cast<size_t>(e);
   return EnumNamesLoginCode()[index];
 }
 
 enum class MsgContent : uint8_t {
   NONE = 0,
-  PING_REQUEST = 1,
-  PING_RESPONSE = 2,
-  LOGIN_REQUEST = 3,
-  LOGIN_RESPONSE = 4,
-  SNAPSHOT_REQUEST = 5,
-  SNAPSHOT_RESPONSE = 6,
-  SUBMIT_REQUEST = 7,
-  SUBMIT_RESPONSE = 8,
-  UPDATES_REQUEST = 9,
-  UPDATES_RESPONSE = 10,
-  UPDATES_PUSH = 11,
+  KEEPALIVE = 1,
+  LOGIN_REQUEST = 2,
+  LOGIN_RESPONSE = 3,
+  SNAPSHOT_REQUEST = 4,
+  SNAPSHOT_RESPONSE = 5,
+  SUBMIT_REQUEST = 6,
+  SUBMIT_RESPONSE = 7,
+  UPDATES_REQUEST = 8,
+  UPDATES_RESPONSE = 9,
+  UPDATES_PUSH = 10,
+  UPDATES_ACK = 11,
   SESSIONS_REQUEST = 12,
   SESSIONS_RESPONSE = 13,
   SESSIONS_PUSH = 14,
-  KEEPALIVE_PUSH = 15,
+  PING_REQUEST = 15,
+  PING_RESPONSE = 16,
   MIN = NONE,
-  MAX = KEEPALIVE_PUSH
+  MAX = PING_RESPONSE
 };
 
-inline const MsgContent (&EnumValuesMsgContent())[16] {
+inline const MsgContent (&EnumValuesMsgContent())[17] {
   static const MsgContent values[] = {
     MsgContent::NONE,
-    MsgContent::PING_REQUEST,
-    MsgContent::PING_RESPONSE,
+    MsgContent::KEEPALIVE,
     MsgContent::LOGIN_REQUEST,
     MsgContent::LOGIN_RESPONSE,
     MsgContent::SNAPSHOT_REQUEST,
@@ -171,19 +175,20 @@ inline const MsgContent (&EnumValuesMsgContent())[16] {
     MsgContent::UPDATES_REQUEST,
     MsgContent::UPDATES_RESPONSE,
     MsgContent::UPDATES_PUSH,
+    MsgContent::UPDATES_ACK,
     MsgContent::SESSIONS_REQUEST,
     MsgContent::SESSIONS_RESPONSE,
     MsgContent::SESSIONS_PUSH,
-    MsgContent::KEEPALIVE_PUSH
+    MsgContent::PING_REQUEST,
+    MsgContent::PING_RESPONSE
   };
   return values;
 }
 
 inline const char * const *EnumNamesMsgContent() {
-  static const char * const names[17] = {
+  static const char * const names[18] = {
     "NONE",
-    "PING_REQUEST",
-    "PING_RESPONSE",
+    "KEEPALIVE",
     "LOGIN_REQUEST",
     "LOGIN_RESPONSE",
     "SNAPSHOT_REQUEST",
@@ -193,17 +198,19 @@ inline const char * const *EnumNamesMsgContent() {
     "UPDATES_REQUEST",
     "UPDATES_RESPONSE",
     "UPDATES_PUSH",
+    "UPDATES_ACK",
     "SESSIONS_REQUEST",
     "SESSIONS_RESPONSE",
     "SESSIONS_PUSH",
-    "KEEPALIVE_PUSH",
+    "PING_REQUEST",
+    "PING_RESPONSE",
     nullptr
   };
   return names;
 }
 
 inline const char *EnumNameMsgContent(MsgContent e) {
-  if (::flatbuffers::IsOutRange(e, MsgContent::NONE, MsgContent::KEEPALIVE_PUSH)) return "";
+  if (::flatbuffers::IsOutRange(e, MsgContent::NONE, MsgContent::PING_RESPONSE)) return "";
   const size_t index = static_cast<size_t>(e);
   return EnumNamesMsgContent()[index];
 }
@@ -212,12 +219,8 @@ template<typename T> struct MsgContentTraits {
   static const MsgContent enum_value = MsgContent::NONE;
 };
 
-template<> struct MsgContentTraits<nplex::msgs::PingRequest> {
-  static const MsgContent enum_value = MsgContent::PING_REQUEST;
-};
-
-template<> struct MsgContentTraits<nplex::msgs::PingResponse> {
-  static const MsgContent enum_value = MsgContent::PING_RESPONSE;
+template<> struct MsgContentTraits<nplex::msgs::KeepAlive> {
+  static const MsgContent enum_value = MsgContent::KEEPALIVE;
 };
 
 template<> struct MsgContentTraits<nplex::msgs::LoginRequest> {
@@ -256,6 +259,10 @@ template<> struct MsgContentTraits<nplex::msgs::UpdatesPush> {
   static const MsgContent enum_value = MsgContent::UPDATES_PUSH;
 };
 
+template<> struct MsgContentTraits<nplex::msgs::UpdatesAck> {
+  static const MsgContent enum_value = MsgContent::UPDATES_ACK;
+};
+
 template<> struct MsgContentTraits<nplex::msgs::SessionsRequest> {
   static const MsgContent enum_value = MsgContent::SESSIONS_REQUEST;
 };
@@ -268,20 +275,20 @@ template<> struct MsgContentTraits<nplex::msgs::SessionsPush> {
   static const MsgContent enum_value = MsgContent::SESSIONS_PUSH;
 };
 
-template<> struct MsgContentTraits<nplex::msgs::KeepAlivePush> {
-  static const MsgContent enum_value = MsgContent::KEEPALIVE_PUSH;
+template<> struct MsgContentTraits<nplex::msgs::PingRequest> {
+  static const MsgContent enum_value = MsgContent::PING_REQUEST;
+};
+
+template<> struct MsgContentTraits<nplex::msgs::PingResponse> {
+  static const MsgContent enum_value = MsgContent::PING_RESPONSE;
 };
 
 template<typename T> struct MsgContentUnionTraits {
   static const MsgContent enum_value = MsgContent::NONE;
 };
 
-template<> struct MsgContentUnionTraits<nplex::msgs::PingRequestT> {
-  static const MsgContent enum_value = MsgContent::PING_REQUEST;
-};
-
-template<> struct MsgContentUnionTraits<nplex::msgs::PingResponseT> {
-  static const MsgContent enum_value = MsgContent::PING_RESPONSE;
+template<> struct MsgContentUnionTraits<nplex::msgs::KeepAliveT> {
+  static const MsgContent enum_value = MsgContent::KEEPALIVE;
 };
 
 template<> struct MsgContentUnionTraits<nplex::msgs::LoginRequestT> {
@@ -320,6 +327,10 @@ template<> struct MsgContentUnionTraits<nplex::msgs::UpdatesPushT> {
   static const MsgContent enum_value = MsgContent::UPDATES_PUSH;
 };
 
+template<> struct MsgContentUnionTraits<nplex::msgs::UpdatesAckT> {
+  static const MsgContent enum_value = MsgContent::UPDATES_ACK;
+};
+
 template<> struct MsgContentUnionTraits<nplex::msgs::SessionsRequestT> {
   static const MsgContent enum_value = MsgContent::SESSIONS_REQUEST;
 };
@@ -332,8 +343,12 @@ template<> struct MsgContentUnionTraits<nplex::msgs::SessionsPushT> {
   static const MsgContent enum_value = MsgContent::SESSIONS_PUSH;
 };
 
-template<> struct MsgContentUnionTraits<nplex::msgs::KeepAlivePushT> {
-  static const MsgContent enum_value = MsgContent::KEEPALIVE_PUSH;
+template<> struct MsgContentUnionTraits<nplex::msgs::PingRequestT> {
+  static const MsgContent enum_value = MsgContent::PING_REQUEST;
+};
+
+template<> struct MsgContentUnionTraits<nplex::msgs::PingResponseT> {
+  static const MsgContent enum_value = MsgContent::PING_RESPONSE;
 };
 
 struct MsgContentUnion {
@@ -366,21 +381,13 @@ struct MsgContentUnion {
   static void *UnPack(const void *obj, MsgContent type, const ::flatbuffers::resolver_function_t *resolver);
   ::flatbuffers::Offset<void> Pack(::flatbuffers::FlatBufferBuilder &_fbb, const ::flatbuffers::rehasher_function_t *_rehasher = nullptr) const;
 
-  nplex::msgs::PingRequestT *AsPING_REQUEST() {
-    return type == MsgContent::PING_REQUEST ?
-      reinterpret_cast<nplex::msgs::PingRequestT *>(value) : nullptr;
+  nplex::msgs::KeepAliveT *AsKEEPALIVE() {
+    return type == MsgContent::KEEPALIVE ?
+      reinterpret_cast<nplex::msgs::KeepAliveT *>(value) : nullptr;
   }
-  const nplex::msgs::PingRequestT *AsPING_REQUEST() const {
-    return type == MsgContent::PING_REQUEST ?
-      reinterpret_cast<const nplex::msgs::PingRequestT *>(value) : nullptr;
-  }
-  nplex::msgs::PingResponseT *AsPING_RESPONSE() {
-    return type == MsgContent::PING_RESPONSE ?
-      reinterpret_cast<nplex::msgs::PingResponseT *>(value) : nullptr;
-  }
-  const nplex::msgs::PingResponseT *AsPING_RESPONSE() const {
-    return type == MsgContent::PING_RESPONSE ?
-      reinterpret_cast<const nplex::msgs::PingResponseT *>(value) : nullptr;
+  const nplex::msgs::KeepAliveT *AsKEEPALIVE() const {
+    return type == MsgContent::KEEPALIVE ?
+      reinterpret_cast<const nplex::msgs::KeepAliveT *>(value) : nullptr;
   }
   nplex::msgs::LoginRequestT *AsLOGIN_REQUEST() {
     return type == MsgContent::LOGIN_REQUEST ?
@@ -454,6 +461,14 @@ struct MsgContentUnion {
     return type == MsgContent::UPDATES_PUSH ?
       reinterpret_cast<const nplex::msgs::UpdatesPushT *>(value) : nullptr;
   }
+  nplex::msgs::UpdatesAckT *AsUPDATES_ACK() {
+    return type == MsgContent::UPDATES_ACK ?
+      reinterpret_cast<nplex::msgs::UpdatesAckT *>(value) : nullptr;
+  }
+  const nplex::msgs::UpdatesAckT *AsUPDATES_ACK() const {
+    return type == MsgContent::UPDATES_ACK ?
+      reinterpret_cast<const nplex::msgs::UpdatesAckT *>(value) : nullptr;
+  }
   nplex::msgs::SessionsRequestT *AsSESSIONS_REQUEST() {
     return type == MsgContent::SESSIONS_REQUEST ?
       reinterpret_cast<nplex::msgs::SessionsRequestT *>(value) : nullptr;
@@ -478,13 +493,21 @@ struct MsgContentUnion {
     return type == MsgContent::SESSIONS_PUSH ?
       reinterpret_cast<const nplex::msgs::SessionsPushT *>(value) : nullptr;
   }
-  nplex::msgs::KeepAlivePushT *AsKEEPALIVE_PUSH() {
-    return type == MsgContent::KEEPALIVE_PUSH ?
-      reinterpret_cast<nplex::msgs::KeepAlivePushT *>(value) : nullptr;
+  nplex::msgs::PingRequestT *AsPING_REQUEST() {
+    return type == MsgContent::PING_REQUEST ?
+      reinterpret_cast<nplex::msgs::PingRequestT *>(value) : nullptr;
   }
-  const nplex::msgs::KeepAlivePushT *AsKEEPALIVE_PUSH() const {
-    return type == MsgContent::KEEPALIVE_PUSH ?
-      reinterpret_cast<const nplex::msgs::KeepAlivePushT *>(value) : nullptr;
+  const nplex::msgs::PingRequestT *AsPING_REQUEST() const {
+    return type == MsgContent::PING_REQUEST ?
+      reinterpret_cast<const nplex::msgs::PingRequestT *>(value) : nullptr;
+  }
+  nplex::msgs::PingResponseT *AsPING_RESPONSE() {
+    return type == MsgContent::PING_RESPONSE ?
+      reinterpret_cast<nplex::msgs::PingResponseT *>(value) : nullptr;
+  }
+  const nplex::msgs::PingResponseT *AsPING_RESPONSE() const {
+    return type == MsgContent::PING_RESPONSE ?
+      reinterpret_cast<const nplex::msgs::PingResponseT *>(value) : nullptr;
   }
 };
 
@@ -495,8 +518,8 @@ bool VerifyMsgContentVector(::flatbuffers::VerifierTemplate<B> &verifier, const 
 
 enum class SessionStatus : int8_t {
   CONNECTED = 0,
-  SYNCHRONIZING = 1,
-  SYNCHRONIZED = 2,
+  CATCHING_UP = 1,
+  LIVE = 2,
   DISCONNECTED = 3,
   MIN = CONNECTED,
   MAX = DISCONNECTED
@@ -505,8 +528,8 @@ enum class SessionStatus : int8_t {
 inline const SessionStatus (&EnumValuesSessionStatus())[4] {
   static const SessionStatus values[] = {
     SessionStatus::CONNECTED,
-    SessionStatus::SYNCHRONIZING,
-    SessionStatus::SYNCHRONIZED,
+    SessionStatus::CATCHING_UP,
+    SessionStatus::LIVE,
     SessionStatus::DISCONNECTED
   };
   return values;
@@ -515,8 +538,8 @@ inline const SessionStatus (&EnumValuesSessionStatus())[4] {
 inline const char * const *EnumNamesSessionStatus() {
   static const char * const names[5] = {
     "CONNECTED",
-    "SYNCHRONIZING",
-    "SYNCHRONIZED",
+    "CATCHING_UP",
+    "LIVE",
     "DISCONNECTED",
     nullptr
   };
@@ -669,64 +692,75 @@ inline ::flatbuffers::Offset<Acl> CreateAclDirect(
 
 ::flatbuffers::Offset<Acl> CreateAcl(::flatbuffers::FlatBufferBuilder &_fbb, const AclT *_o, const ::flatbuffers::rehasher_function_t *_rehasher = nullptr);
 
-struct KeepAlivePushT : public ::flatbuffers::NativeTable {
-  typedef KeepAlivePush TableType;
+struct KeepAliveT : public ::flatbuffers::NativeTable {
+  typedef KeepAlive TableType;
   uint64_t crev = 0;
+  uint32_t lag = 0;
 };
 
-struct KeepAlivePush FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
-  typedef KeepAlivePushT NativeTableType;
-  typedef KeepAlivePushBuilder Builder;
+struct KeepAlive FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef KeepAliveT NativeTableType;
+  typedef KeepAliveBuilder Builder;
   struct Traits;
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
-    VT_CREV = 4
+    VT_CREV = 4,
+    VT_LAG = 6
   };
   uint64_t crev() const {
     return GetField<uint64_t>(VT_CREV, 0);
+  }
+  uint32_t lag() const {
+    return GetField<uint32_t>(VT_LAG, 0);
   }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
+           VerifyField<uint32_t>(verifier, VT_LAG, 4) &&
            verifier.EndTable();
   }
-  KeepAlivePushT *UnPack(const ::flatbuffers::resolver_function_t *_resolver = nullptr) const;
-  void UnPackTo(KeepAlivePushT *_o, const ::flatbuffers::resolver_function_t *_resolver = nullptr) const;
-  static ::flatbuffers::Offset<KeepAlivePush> Pack(::flatbuffers::FlatBufferBuilder &_fbb, const KeepAlivePushT* _o, const ::flatbuffers::rehasher_function_t *_rehasher = nullptr);
+  KeepAliveT *UnPack(const ::flatbuffers::resolver_function_t *_resolver = nullptr) const;
+  void UnPackTo(KeepAliveT *_o, const ::flatbuffers::resolver_function_t *_resolver = nullptr) const;
+  static ::flatbuffers::Offset<KeepAlive> Pack(::flatbuffers::FlatBufferBuilder &_fbb, const KeepAliveT* _o, const ::flatbuffers::rehasher_function_t *_rehasher = nullptr);
 };
 
-struct KeepAlivePushBuilder {
-  typedef KeepAlivePush Table;
+struct KeepAliveBuilder {
+  typedef KeepAlive Table;
   ::flatbuffers::FlatBufferBuilder &fbb_;
   ::flatbuffers::uoffset_t start_;
   void add_crev(uint64_t crev) {
-    fbb_.AddElement<uint64_t>(KeepAlivePush::VT_CREV, crev, 0);
+    fbb_.AddElement<uint64_t>(KeepAlive::VT_CREV, crev, 0);
   }
-  explicit KeepAlivePushBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+  void add_lag(uint32_t lag) {
+    fbb_.AddElement<uint32_t>(KeepAlive::VT_LAG, lag, 0);
+  }
+  explicit KeepAliveBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
   }
-  ::flatbuffers::Offset<KeepAlivePush> Finish() {
+  ::flatbuffers::Offset<KeepAlive> Finish() {
     const auto end = fbb_.EndTable(start_);
-    auto o = ::flatbuffers::Offset<KeepAlivePush>(end);
+    auto o = ::flatbuffers::Offset<KeepAlive>(end);
     return o;
   }
 };
 
-inline ::flatbuffers::Offset<KeepAlivePush> CreateKeepAlivePush(
+inline ::flatbuffers::Offset<KeepAlive> CreateKeepAlive(
     ::flatbuffers::FlatBufferBuilder &_fbb,
-    uint64_t crev = 0) {
-  KeepAlivePushBuilder builder_(_fbb);
+    uint64_t crev = 0,
+    uint32_t lag = 0) {
+  KeepAliveBuilder builder_(_fbb);
   builder_.add_crev(crev);
+  builder_.add_lag(lag);
   return builder_.Finish();
 }
 
-struct KeepAlivePush::Traits {
-  using type = KeepAlivePush;
-  static auto constexpr Create = CreateKeepAlivePush;
+struct KeepAlive::Traits {
+  using type = KeepAlive;
+  static auto constexpr Create = CreateKeepAlive;
 };
 
-::flatbuffers::Offset<KeepAlivePush> CreateKeepAlivePush(::flatbuffers::FlatBufferBuilder &_fbb, const KeepAlivePushT *_o, const ::flatbuffers::rehasher_function_t *_rehasher = nullptr);
+::flatbuffers::Offset<KeepAlive> CreateKeepAlive(::flatbuffers::FlatBufferBuilder &_fbb, const KeepAliveT *_o, const ::flatbuffers::rehasher_function_t *_rehasher = nullptr);
 
 struct KeyValueT : public ::flatbuffers::NativeTable {
   typedef KeyValue TableType;
@@ -1111,11 +1145,8 @@ struct Message FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     return GetPointer<const void *>(VT_CONTENT);
   }
   template<typename T> const T *content_as() const;
-  const nplex::msgs::PingRequest *content_as_PING_REQUEST() const {
-    return content_type() == nplex::msgs::MsgContent::PING_REQUEST ? static_cast<const nplex::msgs::PingRequest *>(content()) : nullptr;
-  }
-  const nplex::msgs::PingResponse *content_as_PING_RESPONSE() const {
-    return content_type() == nplex::msgs::MsgContent::PING_RESPONSE ? static_cast<const nplex::msgs::PingResponse *>(content()) : nullptr;
+  const nplex::msgs::KeepAlive *content_as_KEEPALIVE() const {
+    return content_type() == nplex::msgs::MsgContent::KEEPALIVE ? static_cast<const nplex::msgs::KeepAlive *>(content()) : nullptr;
   }
   const nplex::msgs::LoginRequest *content_as_LOGIN_REQUEST() const {
     return content_type() == nplex::msgs::MsgContent::LOGIN_REQUEST ? static_cast<const nplex::msgs::LoginRequest *>(content()) : nullptr;
@@ -1144,6 +1175,9 @@ struct Message FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const nplex::msgs::UpdatesPush *content_as_UPDATES_PUSH() const {
     return content_type() == nplex::msgs::MsgContent::UPDATES_PUSH ? static_cast<const nplex::msgs::UpdatesPush *>(content()) : nullptr;
   }
+  const nplex::msgs::UpdatesAck *content_as_UPDATES_ACK() const {
+    return content_type() == nplex::msgs::MsgContent::UPDATES_ACK ? static_cast<const nplex::msgs::UpdatesAck *>(content()) : nullptr;
+  }
   const nplex::msgs::SessionsRequest *content_as_SESSIONS_REQUEST() const {
     return content_type() == nplex::msgs::MsgContent::SESSIONS_REQUEST ? static_cast<const nplex::msgs::SessionsRequest *>(content()) : nullptr;
   }
@@ -1153,8 +1187,11 @@ struct Message FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const nplex::msgs::SessionsPush *content_as_SESSIONS_PUSH() const {
     return content_type() == nplex::msgs::MsgContent::SESSIONS_PUSH ? static_cast<const nplex::msgs::SessionsPush *>(content()) : nullptr;
   }
-  const nplex::msgs::KeepAlivePush *content_as_KEEPALIVE_PUSH() const {
-    return content_type() == nplex::msgs::MsgContent::KEEPALIVE_PUSH ? static_cast<const nplex::msgs::KeepAlivePush *>(content()) : nullptr;
+  const nplex::msgs::PingRequest *content_as_PING_REQUEST() const {
+    return content_type() == nplex::msgs::MsgContent::PING_REQUEST ? static_cast<const nplex::msgs::PingRequest *>(content()) : nullptr;
+  }
+  const nplex::msgs::PingResponse *content_as_PING_RESPONSE() const {
+    return content_type() == nplex::msgs::MsgContent::PING_RESPONSE ? static_cast<const nplex::msgs::PingResponse *>(content()) : nullptr;
   }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
@@ -1169,12 +1206,8 @@ struct Message FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   static ::flatbuffers::Offset<Message> Pack(::flatbuffers::FlatBufferBuilder &_fbb, const MessageT* _o, const ::flatbuffers::rehasher_function_t *_rehasher = nullptr);
 };
 
-template<> inline const nplex::msgs::PingRequest *Message::content_as<nplex::msgs::PingRequest>() const {
-  return content_as_PING_REQUEST();
-}
-
-template<> inline const nplex::msgs::PingResponse *Message::content_as<nplex::msgs::PingResponse>() const {
-  return content_as_PING_RESPONSE();
+template<> inline const nplex::msgs::KeepAlive *Message::content_as<nplex::msgs::KeepAlive>() const {
+  return content_as_KEEPALIVE();
 }
 
 template<> inline const nplex::msgs::LoginRequest *Message::content_as<nplex::msgs::LoginRequest>() const {
@@ -1213,6 +1246,10 @@ template<> inline const nplex::msgs::UpdatesPush *Message::content_as<nplex::msg
   return content_as_UPDATES_PUSH();
 }
 
+template<> inline const nplex::msgs::UpdatesAck *Message::content_as<nplex::msgs::UpdatesAck>() const {
+  return content_as_UPDATES_ACK();
+}
+
 template<> inline const nplex::msgs::SessionsRequest *Message::content_as<nplex::msgs::SessionsRequest>() const {
   return content_as_SESSIONS_REQUEST();
 }
@@ -1225,8 +1262,12 @@ template<> inline const nplex::msgs::SessionsPush *Message::content_as<nplex::ms
   return content_as_SESSIONS_PUSH();
 }
 
-template<> inline const nplex::msgs::KeepAlivePush *Message::content_as<nplex::msgs::KeepAlivePush>() const {
-  return content_as_KEEPALIVE_PUSH();
+template<> inline const nplex::msgs::PingRequest *Message::content_as<nplex::msgs::PingRequest>() const {
+  return content_as_PING_REQUEST();
+}
+
+template<> inline const nplex::msgs::PingResponse *Message::content_as<nplex::msgs::PingResponse>() const {
+  return content_as_PING_RESPONSE();
 }
 
 struct MessageBuilder {
@@ -1353,7 +1394,6 @@ inline ::flatbuffers::Offset<PingRequest> CreatePingRequestDirect(
 struct PingResponseT : public ::flatbuffers::NativeTable {
   typedef PingResponse TableType;
   uint64_t cid = 0;
-  uint64_t crev = 0;
   std::string payload{};
 };
 
@@ -1363,14 +1403,10 @@ struct PingResponse FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   struct Traits;
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_CID = 4,
-    VT_CREV = 6,
-    VT_PAYLOAD = 8
+    VT_PAYLOAD = 6
   };
   uint64_t cid() const {
     return GetField<uint64_t>(VT_CID, 0);
-  }
-  uint64_t crev() const {
-    return GetField<uint64_t>(VT_CREV, 0);
   }
   const ::flatbuffers::String *payload() const {
     return GetPointer<const ::flatbuffers::String *>(VT_PAYLOAD);
@@ -1379,7 +1415,6 @@ struct PingResponse FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
-           VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
            VerifyOffset(verifier, VT_PAYLOAD) &&
            verifier.VerifyString(payload()) &&
            verifier.EndTable();
@@ -1395,9 +1430,6 @@ struct PingResponseBuilder {
   ::flatbuffers::uoffset_t start_;
   void add_cid(uint64_t cid) {
     fbb_.AddElement<uint64_t>(PingResponse::VT_CID, cid, 0);
-  }
-  void add_crev(uint64_t crev) {
-    fbb_.AddElement<uint64_t>(PingResponse::VT_CREV, crev, 0);
   }
   void add_payload(::flatbuffers::Offset<::flatbuffers::String> payload) {
     fbb_.AddOffset(PingResponse::VT_PAYLOAD, payload);
@@ -1416,10 +1448,8 @@ struct PingResponseBuilder {
 inline ::flatbuffers::Offset<PingResponse> CreatePingResponse(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint64_t cid = 0,
-    uint64_t crev = 0,
     ::flatbuffers::Offset<::flatbuffers::String> payload = 0) {
   PingResponseBuilder builder_(_fbb);
-  builder_.add_crev(crev);
   builder_.add_cid(cid);
   builder_.add_payload(payload);
   return builder_.Finish();
@@ -1433,13 +1463,11 @@ struct PingResponse::Traits {
 inline ::flatbuffers::Offset<PingResponse> CreatePingResponseDirect(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint64_t cid = 0,
-    uint64_t crev = 0,
     const char *payload = nullptr) {
   auto payload__ = payload ? _fbb.CreateString(payload) : 0;
   return nplex::msgs::CreatePingResponse(
       _fbb,
       cid,
-      crev,
       payload__);
 }
 
@@ -2095,7 +2123,7 @@ struct SnapshotResponse::Traits {
 struct SubmitRequestT : public ::flatbuffers::NativeTable {
   typedef SubmitRequest TableType;
   uint64_t cid = 0;
-  uint64_t crev = 0;
+  uint64_t urev = 0;
   uint32_t tx_type = 0;
   std::vector<std::unique_ptr<nplex::msgs::KeyValueT>> upserts{};
   std::vector<std::string> deletes{};
@@ -2113,7 +2141,7 @@ struct SubmitRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   struct Traits;
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_CID = 4,
-    VT_CREV = 6,
+    VT_UREV = 6,
     VT_TX_TYPE = 8,
     VT_UPSERTS = 10,
     VT_DELETES = 12,
@@ -2123,8 +2151,8 @@ struct SubmitRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   uint64_t cid() const {
     return GetField<uint64_t>(VT_CID, 0);
   }
-  uint64_t crev() const {
-    return GetField<uint64_t>(VT_CREV, 0);
+  uint64_t urev() const {
+    return GetField<uint64_t>(VT_UREV, 0);
   }
   uint32_t tx_type() const {
     return GetField<uint32_t>(VT_TX_TYPE, 0);
@@ -2145,7 +2173,7 @@ struct SubmitRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
-           VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
+           VerifyField<uint64_t>(verifier, VT_UREV, 8) &&
            VerifyField<uint32_t>(verifier, VT_TX_TYPE, 4) &&
            VerifyOffset(verifier, VT_UPSERTS) &&
            verifier.VerifyVector(upserts()) &&
@@ -2171,8 +2199,8 @@ struct SubmitRequestBuilder {
   void add_cid(uint64_t cid) {
     fbb_.AddElement<uint64_t>(SubmitRequest::VT_CID, cid, 0);
   }
-  void add_crev(uint64_t crev) {
-    fbb_.AddElement<uint64_t>(SubmitRequest::VT_CREV, crev, 0);
+  void add_urev(uint64_t urev) {
+    fbb_.AddElement<uint64_t>(SubmitRequest::VT_UREV, urev, 0);
   }
   void add_tx_type(uint32_t tx_type) {
     fbb_.AddElement<uint32_t>(SubmitRequest::VT_TX_TYPE, tx_type, 0);
@@ -2203,14 +2231,14 @@ struct SubmitRequestBuilder {
 inline ::flatbuffers::Offset<SubmitRequest> CreateSubmitRequest(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint64_t cid = 0,
-    uint64_t crev = 0,
+    uint64_t urev = 0,
     uint32_t tx_type = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::KeyValue>>> upserts = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> deletes = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> depends = 0,
     bool force = false) {
   SubmitRequestBuilder builder_(_fbb);
-  builder_.add_crev(crev);
+  builder_.add_urev(urev);
   builder_.add_cid(cid);
   builder_.add_depends(depends);
   builder_.add_deletes(deletes);
@@ -2228,7 +2256,7 @@ struct SubmitRequest::Traits {
 inline ::flatbuffers::Offset<SubmitRequest> CreateSubmitRequestDirect(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint64_t cid = 0,
-    uint64_t crev = 0,
+    uint64_t urev = 0,
     uint32_t tx_type = 0,
     const std::vector<::flatbuffers::Offset<nplex::msgs::KeyValue>> *upserts = nullptr,
     const std::vector<::flatbuffers::Offset<::flatbuffers::String>> *deletes = nullptr,
@@ -2240,7 +2268,7 @@ inline ::flatbuffers::Offset<SubmitRequest> CreateSubmitRequestDirect(
   return nplex::msgs::CreateSubmitRequest(
       _fbb,
       cid,
-      crev,
+      urev,
       tx_type,
       upserts__,
       deletes__,
@@ -2487,10 +2515,70 @@ inline ::flatbuffers::Offset<Update> CreateUpdateDirect(
 
 ::flatbuffers::Offset<Update> CreateUpdate(::flatbuffers::FlatBufferBuilder &_fbb, const UpdateT *_o, const ::flatbuffers::rehasher_function_t *_rehasher = nullptr);
 
+struct UpdatesAckT : public ::flatbuffers::NativeTable {
+  typedef UpdatesAck TableType;
+  uint64_t urev = 0;
+};
+
+struct UpdatesAck FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef UpdatesAckT NativeTableType;
+  typedef UpdatesAckBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_UREV = 4
+  };
+  uint64_t urev() const {
+    return GetField<uint64_t>(VT_UREV, 0);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint64_t>(verifier, VT_UREV, 8) &&
+           verifier.EndTable();
+  }
+  UpdatesAckT *UnPack(const ::flatbuffers::resolver_function_t *_resolver = nullptr) const;
+  void UnPackTo(UpdatesAckT *_o, const ::flatbuffers::resolver_function_t *_resolver = nullptr) const;
+  static ::flatbuffers::Offset<UpdatesAck> Pack(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesAckT* _o, const ::flatbuffers::rehasher_function_t *_rehasher = nullptr);
+};
+
+struct UpdatesAckBuilder {
+  typedef UpdatesAck Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_urev(uint64_t urev) {
+    fbb_.AddElement<uint64_t>(UpdatesAck::VT_UREV, urev, 0);
+  }
+  explicit UpdatesAckBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<UpdatesAck> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<UpdatesAck>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<UpdatesAck> CreateUpdatesAck(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint64_t urev = 0) {
+  UpdatesAckBuilder builder_(_fbb);
+  builder_.add_urev(urev);
+  return builder_.Finish();
+}
+
+struct UpdatesAck::Traits {
+  using type = UpdatesAck;
+  static auto constexpr Create = CreateUpdatesAck;
+};
+
+::flatbuffers::Offset<UpdatesAck> CreateUpdatesAck(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesAckT *_o, const ::flatbuffers::rehasher_function_t *_rehasher = nullptr);
+
 struct UpdatesPushT : public ::flatbuffers::NativeTable {
   typedef UpdatesPush TableType;
   uint64_t cid = 0;
   uint64_t crev = 0;
+  uint64_t urev = 0;
   std::vector<std::unique_ptr<nplex::msgs::UpdateT>> updates{};
   UpdatesPushT() = default;
   UpdatesPushT(const UpdatesPushT &o);
@@ -2505,13 +2593,17 @@ struct UpdatesPush FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_CID = 4,
     VT_CREV = 6,
-    VT_UPDATES = 8
+    VT_UREV = 8,
+    VT_UPDATES = 10
   };
   uint64_t cid() const {
     return GetField<uint64_t>(VT_CID, 0);
   }
   uint64_t crev() const {
     return GetField<uint64_t>(VT_CREV, 0);
+  }
+  uint64_t urev() const {
+    return GetField<uint64_t>(VT_UREV, 0);
   }
   const ::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Update>> *updates() const {
     return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Update>> *>(VT_UPDATES);
@@ -2521,6 +2613,7 @@ struct UpdatesPush FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     return VerifyTableStart(verifier) &&
            VerifyField<uint64_t>(verifier, VT_CID, 8) &&
            VerifyField<uint64_t>(verifier, VT_CREV, 8) &&
+           VerifyField<uint64_t>(verifier, VT_UREV, 8) &&
            VerifyOffset(verifier, VT_UPDATES) &&
            verifier.VerifyVector(updates()) &&
            verifier.VerifyVectorOfTables(updates()) &&
@@ -2541,6 +2634,9 @@ struct UpdatesPushBuilder {
   void add_crev(uint64_t crev) {
     fbb_.AddElement<uint64_t>(UpdatesPush::VT_CREV, crev, 0);
   }
+  void add_urev(uint64_t urev) {
+    fbb_.AddElement<uint64_t>(UpdatesPush::VT_UREV, urev, 0);
+  }
   void add_updates(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Update>>> updates) {
     fbb_.AddOffset(UpdatesPush::VT_UPDATES, updates);
   }
@@ -2559,8 +2655,10 @@ inline ::flatbuffers::Offset<UpdatesPush> CreateUpdatesPush(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint64_t cid = 0,
     uint64_t crev = 0,
+    uint64_t urev = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<nplex::msgs::Update>>> updates = 0) {
   UpdatesPushBuilder builder_(_fbb);
+  builder_.add_urev(urev);
   builder_.add_crev(crev);
   builder_.add_cid(cid);
   builder_.add_updates(updates);
@@ -2576,12 +2674,14 @@ inline ::flatbuffers::Offset<UpdatesPush> CreateUpdatesPushDirect(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint64_t cid = 0,
     uint64_t crev = 0,
+    uint64_t urev = 0,
     const std::vector<::flatbuffers::Offset<nplex::msgs::Update>> *updates = nullptr) {
   auto updates__ = updates ? _fbb.CreateVector<::flatbuffers::Offset<nplex::msgs::Update>>(*updates) : 0;
   return nplex::msgs::CreateUpdatesPush(
       _fbb,
       cid,
       crev,
+      urev,
       updates__);
 }
 
@@ -2778,30 +2878,33 @@ inline ::flatbuffers::Offset<Acl> Acl::Pack(::flatbuffers::FlatBufferBuilder &_f
       _mode);
 }
 
-inline KeepAlivePushT *KeepAlivePush::UnPack(const ::flatbuffers::resolver_function_t *_resolver) const {
-  auto _o = std::make_unique<KeepAlivePushT>();
+inline KeepAliveT *KeepAlive::UnPack(const ::flatbuffers::resolver_function_t *_resolver) const {
+  auto _o = std::make_unique<KeepAliveT>();
   UnPackTo(_o.get(), _resolver);
   return _o.release();
 }
 
-inline void KeepAlivePush::UnPackTo(KeepAlivePushT *_o, const ::flatbuffers::resolver_function_t *_resolver) const {
+inline void KeepAlive::UnPackTo(KeepAliveT *_o, const ::flatbuffers::resolver_function_t *_resolver) const {
   (void)_o;
   (void)_resolver;
   { auto _e = crev(); _o->crev = _e; }
+  { auto _e = lag(); _o->lag = _e; }
 }
 
-inline ::flatbuffers::Offset<KeepAlivePush> CreateKeepAlivePush(::flatbuffers::FlatBufferBuilder &_fbb, const KeepAlivePushT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
-  return KeepAlivePush::Pack(_fbb, _o, _rehasher);
+inline ::flatbuffers::Offset<KeepAlive> CreateKeepAlive(::flatbuffers::FlatBufferBuilder &_fbb, const KeepAliveT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return KeepAlive::Pack(_fbb, _o, _rehasher);
 }
 
-inline ::flatbuffers::Offset<KeepAlivePush> KeepAlivePush::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const KeepAlivePushT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+inline ::flatbuffers::Offset<KeepAlive> KeepAlive::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const KeepAliveT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
   (void)_rehasher;
   (void)_o;
-  struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const KeepAlivePushT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
+  struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const KeepAliveT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
   auto _crev = _o->crev;
-  return nplex::msgs::CreateKeepAlivePush(
+  auto _lag = _o->lag;
+  return nplex::msgs::CreateKeepAlive(
       _fbb,
-      _crev);
+      _crev,
+      _lag);
 }
 
 inline KeyValueT *KeyValue::UnPack(const ::flatbuffers::resolver_function_t *_resolver) const {
@@ -3007,7 +3110,6 @@ inline void PingResponse::UnPackTo(PingResponseT *_o, const ::flatbuffers::resol
   (void)_o;
   (void)_resolver;
   { auto _e = cid(); _o->cid = _e; }
-  { auto _e = crev(); _o->crev = _e; }
   { auto _e = payload(); if (_e) _o->payload = _e->str(); }
 }
 
@@ -3020,12 +3122,10 @@ inline ::flatbuffers::Offset<PingResponse> PingResponse::Pack(::flatbuffers::Fla
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const PingResponseT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
   auto _cid = _o->cid;
-  auto _crev = _o->crev;
   auto _payload = _o->payload.empty() ? 0 : _fbb.CreateString(_o->payload);
   return nplex::msgs::CreatePingResponse(
       _fbb,
       _cid,
-      _crev,
       _payload);
 }
 
@@ -3316,7 +3416,7 @@ inline ::flatbuffers::Offset<SnapshotResponse> SnapshotResponse::Pack(::flatbuff
 
 inline SubmitRequestT::SubmitRequestT(const SubmitRequestT &o)
       : cid(o.cid),
-        crev(o.crev),
+        urev(o.urev),
         tx_type(o.tx_type),
         deletes(o.deletes),
         depends(o.depends),
@@ -3327,7 +3427,7 @@ inline SubmitRequestT::SubmitRequestT(const SubmitRequestT &o)
 
 inline SubmitRequestT &SubmitRequestT::operator=(SubmitRequestT o) FLATBUFFERS_NOEXCEPT {
   std::swap(cid, o.cid);
-  std::swap(crev, o.crev);
+  std::swap(urev, o.urev);
   std::swap(tx_type, o.tx_type);
   std::swap(upserts, o.upserts);
   std::swap(deletes, o.deletes);
@@ -3346,7 +3446,7 @@ inline void SubmitRequest::UnPackTo(SubmitRequestT *_o, const ::flatbuffers::res
   (void)_o;
   (void)_resolver;
   { auto _e = cid(); _o->cid = _e; }
-  { auto _e = crev(); _o->crev = _e; }
+  { auto _e = urev(); _o->urev = _e; }
   { auto _e = tx_type(); _o->tx_type = _e; }
   { auto _e = upserts(); if (_e) { _o->upserts.resize(_e->size()); for (::flatbuffers::uoffset_t _i = 0; _i < _e->size(); _i++) { if(_o->upserts[_i]) { _e->Get(_i)->UnPackTo(_o->upserts[_i].get(), _resolver); } else { _o->upserts[_i] = std::unique_ptr<nplex::msgs::KeyValueT>(_e->Get(_i)->UnPack(_resolver)); } } } else { _o->upserts.resize(0); } }
   { auto _e = deletes(); if (_e) { _o->deletes.resize(_e->size()); for (::flatbuffers::uoffset_t _i = 0; _i < _e->size(); _i++) { _o->deletes[_i] = _e->Get(_i)->str(); } } else { _o->deletes.resize(0); } }
@@ -3363,7 +3463,7 @@ inline ::flatbuffers::Offset<SubmitRequest> SubmitRequest::Pack(::flatbuffers::F
   (void)_o;
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const SubmitRequestT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
   auto _cid = _o->cid;
-  auto _crev = _o->crev;
+  auto _urev = _o->urev;
   auto _tx_type = _o->tx_type;
   auto _upserts = _o->upserts.size() ? _fbb.CreateVector<::flatbuffers::Offset<nplex::msgs::KeyValue>> (_o->upserts.size(), [](size_t i, _VectorArgs *__va) { return CreateKeyValue(*__va->__fbb, __va->__o->upserts[i].get(), __va->__rehasher); }, &_va ) : 0;
   auto _deletes = _o->deletes.size() ? _fbb.CreateVectorOfStrings(_o->deletes) : 0;
@@ -3372,7 +3472,7 @@ inline ::flatbuffers::Offset<SubmitRequest> SubmitRequest::Pack(::flatbuffers::F
   return nplex::msgs::CreateSubmitRequest(
       _fbb,
       _cid,
-      _crev,
+      _urev,
       _tx_type,
       _upserts,
       _deletes,
@@ -3476,9 +3576,36 @@ inline ::flatbuffers::Offset<Update> Update::Pack(::flatbuffers::FlatBufferBuild
       _deletes);
 }
 
+inline UpdatesAckT *UpdatesAck::UnPack(const ::flatbuffers::resolver_function_t *_resolver) const {
+  auto _o = std::make_unique<UpdatesAckT>();
+  UnPackTo(_o.get(), _resolver);
+  return _o.release();
+}
+
+inline void UpdatesAck::UnPackTo(UpdatesAckT *_o, const ::flatbuffers::resolver_function_t *_resolver) const {
+  (void)_o;
+  (void)_resolver;
+  { auto _e = urev(); _o->urev = _e; }
+}
+
+inline ::flatbuffers::Offset<UpdatesAck> CreateUpdatesAck(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesAckT *_o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  return UpdatesAck::Pack(_fbb, _o, _rehasher);
+}
+
+inline ::flatbuffers::Offset<UpdatesAck> UpdatesAck::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const UpdatesAckT* _o, const ::flatbuffers::rehasher_function_t *_rehasher) {
+  (void)_rehasher;
+  (void)_o;
+  struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const UpdatesAckT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
+  auto _urev = _o->urev;
+  return nplex::msgs::CreateUpdatesAck(
+      _fbb,
+      _urev);
+}
+
 inline UpdatesPushT::UpdatesPushT(const UpdatesPushT &o)
       : cid(o.cid),
-        crev(o.crev) {
+        crev(o.crev),
+        urev(o.urev) {
   updates.reserve(o.updates.size());
   for (const auto &updates_ : o.updates) { updates.emplace_back((updates_) ? new nplex::msgs::UpdateT(*updates_) : nullptr); }
 }
@@ -3486,6 +3613,7 @@ inline UpdatesPushT::UpdatesPushT(const UpdatesPushT &o)
 inline UpdatesPushT &UpdatesPushT::operator=(UpdatesPushT o) FLATBUFFERS_NOEXCEPT {
   std::swap(cid, o.cid);
   std::swap(crev, o.crev);
+  std::swap(urev, o.urev);
   std::swap(updates, o.updates);
   return *this;
 }
@@ -3501,6 +3629,7 @@ inline void UpdatesPush::UnPackTo(UpdatesPushT *_o, const ::flatbuffers::resolve
   (void)_resolver;
   { auto _e = cid(); _o->cid = _e; }
   { auto _e = crev(); _o->crev = _e; }
+  { auto _e = urev(); _o->urev = _e; }
   { auto _e = updates(); if (_e) { _o->updates.resize(_e->size()); for (::flatbuffers::uoffset_t _i = 0; _i < _e->size(); _i++) { if(_o->updates[_i]) { _e->Get(_i)->UnPackTo(_o->updates[_i].get(), _resolver); } else { _o->updates[_i] = std::unique_ptr<nplex::msgs::UpdateT>(_e->Get(_i)->UnPack(_resolver)); } } } else { _o->updates.resize(0); } }
 }
 
@@ -3514,11 +3643,13 @@ inline ::flatbuffers::Offset<UpdatesPush> UpdatesPush::Pack(::flatbuffers::FlatB
   struct _VectorArgs { ::flatbuffers::FlatBufferBuilder *__fbb; const UpdatesPushT* __o; const ::flatbuffers::rehasher_function_t *__rehasher; } _va = { &_fbb, _o, _rehasher}; (void)_va;
   auto _cid = _o->cid;
   auto _crev = _o->crev;
+  auto _urev = _o->urev;
   auto _updates = _o->updates.size() ? _fbb.CreateVector<::flatbuffers::Offset<nplex::msgs::Update>> (_o->updates.size(), [](size_t i, _VectorArgs *__va) { return CreateUpdate(*__va->__fbb, __va->__o->updates[i].get(), __va->__rehasher); }, &_va ) : 0;
   return nplex::msgs::CreateUpdatesPush(
       _fbb,
       _cid,
       _crev,
+      _urev,
       _updates);
 }
 
@@ -3592,12 +3723,8 @@ inline bool VerifyMsgContent(::flatbuffers::VerifierTemplate<B> &verifier, const
     case MsgContent::NONE: {
       return true;
     }
-    case MsgContent::PING_REQUEST: {
-      auto ptr = reinterpret_cast<const nplex::msgs::PingRequest *>(obj);
-      return verifier.VerifyTable(ptr);
-    }
-    case MsgContent::PING_RESPONSE: {
-      auto ptr = reinterpret_cast<const nplex::msgs::PingResponse *>(obj);
+    case MsgContent::KEEPALIVE: {
+      auto ptr = reinterpret_cast<const nplex::msgs::KeepAlive *>(obj);
       return verifier.VerifyTable(ptr);
     }
     case MsgContent::LOGIN_REQUEST: {
@@ -3636,6 +3763,10 @@ inline bool VerifyMsgContent(::flatbuffers::VerifierTemplate<B> &verifier, const
       auto ptr = reinterpret_cast<const nplex::msgs::UpdatesPush *>(obj);
       return verifier.VerifyTable(ptr);
     }
+    case MsgContent::UPDATES_ACK: {
+      auto ptr = reinterpret_cast<const nplex::msgs::UpdatesAck *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
     case MsgContent::SESSIONS_REQUEST: {
       auto ptr = reinterpret_cast<const nplex::msgs::SessionsRequest *>(obj);
       return verifier.VerifyTable(ptr);
@@ -3648,8 +3779,12 @@ inline bool VerifyMsgContent(::flatbuffers::VerifierTemplate<B> &verifier, const
       auto ptr = reinterpret_cast<const nplex::msgs::SessionsPush *>(obj);
       return verifier.VerifyTable(ptr);
     }
-    case MsgContent::KEEPALIVE_PUSH: {
-      auto ptr = reinterpret_cast<const nplex::msgs::KeepAlivePush *>(obj);
+    case MsgContent::PING_REQUEST: {
+      auto ptr = reinterpret_cast<const nplex::msgs::PingRequest *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case MsgContent::PING_RESPONSE: {
+      auto ptr = reinterpret_cast<const nplex::msgs::PingResponse *>(obj);
       return verifier.VerifyTable(ptr);
     }
     default: return true;
@@ -3672,12 +3807,8 @@ inline bool VerifyMsgContentVector(::flatbuffers::VerifierTemplate<B> &verifier,
 inline void *MsgContentUnion::UnPack(const void *obj, MsgContent type, const ::flatbuffers::resolver_function_t *resolver) {
   (void)resolver;
   switch (type) {
-    case MsgContent::PING_REQUEST: {
-      auto ptr = reinterpret_cast<const nplex::msgs::PingRequest *>(obj);
-      return ptr->UnPack(resolver);
-    }
-    case MsgContent::PING_RESPONSE: {
-      auto ptr = reinterpret_cast<const nplex::msgs::PingResponse *>(obj);
+    case MsgContent::KEEPALIVE: {
+      auto ptr = reinterpret_cast<const nplex::msgs::KeepAlive *>(obj);
       return ptr->UnPack(resolver);
     }
     case MsgContent::LOGIN_REQUEST: {
@@ -3716,6 +3847,10 @@ inline void *MsgContentUnion::UnPack(const void *obj, MsgContent type, const ::f
       auto ptr = reinterpret_cast<const nplex::msgs::UpdatesPush *>(obj);
       return ptr->UnPack(resolver);
     }
+    case MsgContent::UPDATES_ACK: {
+      auto ptr = reinterpret_cast<const nplex::msgs::UpdatesAck *>(obj);
+      return ptr->UnPack(resolver);
+    }
     case MsgContent::SESSIONS_REQUEST: {
       auto ptr = reinterpret_cast<const nplex::msgs::SessionsRequest *>(obj);
       return ptr->UnPack(resolver);
@@ -3728,8 +3863,12 @@ inline void *MsgContentUnion::UnPack(const void *obj, MsgContent type, const ::f
       auto ptr = reinterpret_cast<const nplex::msgs::SessionsPush *>(obj);
       return ptr->UnPack(resolver);
     }
-    case MsgContent::KEEPALIVE_PUSH: {
-      auto ptr = reinterpret_cast<const nplex::msgs::KeepAlivePush *>(obj);
+    case MsgContent::PING_REQUEST: {
+      auto ptr = reinterpret_cast<const nplex::msgs::PingRequest *>(obj);
+      return ptr->UnPack(resolver);
+    }
+    case MsgContent::PING_RESPONSE: {
+      auto ptr = reinterpret_cast<const nplex::msgs::PingResponse *>(obj);
       return ptr->UnPack(resolver);
     }
     default: return nullptr;
@@ -3739,13 +3878,9 @@ inline void *MsgContentUnion::UnPack(const void *obj, MsgContent type, const ::f
 inline ::flatbuffers::Offset<void> MsgContentUnion::Pack(::flatbuffers::FlatBufferBuilder &_fbb, const ::flatbuffers::rehasher_function_t *_rehasher) const {
   (void)_rehasher;
   switch (type) {
-    case MsgContent::PING_REQUEST: {
-      auto ptr = reinterpret_cast<const nplex::msgs::PingRequestT *>(value);
-      return CreatePingRequest(_fbb, ptr, _rehasher).Union();
-    }
-    case MsgContent::PING_RESPONSE: {
-      auto ptr = reinterpret_cast<const nplex::msgs::PingResponseT *>(value);
-      return CreatePingResponse(_fbb, ptr, _rehasher).Union();
+    case MsgContent::KEEPALIVE: {
+      auto ptr = reinterpret_cast<const nplex::msgs::KeepAliveT *>(value);
+      return CreateKeepAlive(_fbb, ptr, _rehasher).Union();
     }
     case MsgContent::LOGIN_REQUEST: {
       auto ptr = reinterpret_cast<const nplex::msgs::LoginRequestT *>(value);
@@ -3783,6 +3918,10 @@ inline ::flatbuffers::Offset<void> MsgContentUnion::Pack(::flatbuffers::FlatBuff
       auto ptr = reinterpret_cast<const nplex::msgs::UpdatesPushT *>(value);
       return CreateUpdatesPush(_fbb, ptr, _rehasher).Union();
     }
+    case MsgContent::UPDATES_ACK: {
+      auto ptr = reinterpret_cast<const nplex::msgs::UpdatesAckT *>(value);
+      return CreateUpdatesAck(_fbb, ptr, _rehasher).Union();
+    }
     case MsgContent::SESSIONS_REQUEST: {
       auto ptr = reinterpret_cast<const nplex::msgs::SessionsRequestT *>(value);
       return CreateSessionsRequest(_fbb, ptr, _rehasher).Union();
@@ -3795,9 +3934,13 @@ inline ::flatbuffers::Offset<void> MsgContentUnion::Pack(::flatbuffers::FlatBuff
       auto ptr = reinterpret_cast<const nplex::msgs::SessionsPushT *>(value);
       return CreateSessionsPush(_fbb, ptr, _rehasher).Union();
     }
-    case MsgContent::KEEPALIVE_PUSH: {
-      auto ptr = reinterpret_cast<const nplex::msgs::KeepAlivePushT *>(value);
-      return CreateKeepAlivePush(_fbb, ptr, _rehasher).Union();
+    case MsgContent::PING_REQUEST: {
+      auto ptr = reinterpret_cast<const nplex::msgs::PingRequestT *>(value);
+      return CreatePingRequest(_fbb, ptr, _rehasher).Union();
+    }
+    case MsgContent::PING_RESPONSE: {
+      auto ptr = reinterpret_cast<const nplex::msgs::PingResponseT *>(value);
+      return CreatePingResponse(_fbb, ptr, _rehasher).Union();
     }
     default: return 0;
   }
@@ -3805,12 +3948,8 @@ inline ::flatbuffers::Offset<void> MsgContentUnion::Pack(::flatbuffers::FlatBuff
 
 inline MsgContentUnion::MsgContentUnion(const MsgContentUnion &u) : type(u.type), value(nullptr) {
   switch (type) {
-    case MsgContent::PING_REQUEST: {
-      value = new nplex::msgs::PingRequestT(*reinterpret_cast<nplex::msgs::PingRequestT *>(u.value));
-      break;
-    }
-    case MsgContent::PING_RESPONSE: {
-      value = new nplex::msgs::PingResponseT(*reinterpret_cast<nplex::msgs::PingResponseT *>(u.value));
+    case MsgContent::KEEPALIVE: {
+      value = new nplex::msgs::KeepAliveT(*reinterpret_cast<nplex::msgs::KeepAliveT *>(u.value));
       break;
     }
     case MsgContent::LOGIN_REQUEST: {
@@ -3849,6 +3988,10 @@ inline MsgContentUnion::MsgContentUnion(const MsgContentUnion &u) : type(u.type)
       value = new nplex::msgs::UpdatesPushT(*reinterpret_cast<nplex::msgs::UpdatesPushT *>(u.value));
       break;
     }
+    case MsgContent::UPDATES_ACK: {
+      value = new nplex::msgs::UpdatesAckT(*reinterpret_cast<nplex::msgs::UpdatesAckT *>(u.value));
+      break;
+    }
     case MsgContent::SESSIONS_REQUEST: {
       value = new nplex::msgs::SessionsRequestT(*reinterpret_cast<nplex::msgs::SessionsRequestT *>(u.value));
       break;
@@ -3861,8 +4004,12 @@ inline MsgContentUnion::MsgContentUnion(const MsgContentUnion &u) : type(u.type)
       value = new nplex::msgs::SessionsPushT(*reinterpret_cast<nplex::msgs::SessionsPushT *>(u.value));
       break;
     }
-    case MsgContent::KEEPALIVE_PUSH: {
-      value = new nplex::msgs::KeepAlivePushT(*reinterpret_cast<nplex::msgs::KeepAlivePushT *>(u.value));
+    case MsgContent::PING_REQUEST: {
+      value = new nplex::msgs::PingRequestT(*reinterpret_cast<nplex::msgs::PingRequestT *>(u.value));
+      break;
+    }
+    case MsgContent::PING_RESPONSE: {
+      value = new nplex::msgs::PingResponseT(*reinterpret_cast<nplex::msgs::PingResponseT *>(u.value));
       break;
     }
     default:
@@ -3872,13 +4019,8 @@ inline MsgContentUnion::MsgContentUnion(const MsgContentUnion &u) : type(u.type)
 
 inline void MsgContentUnion::Reset() {
   switch (type) {
-    case MsgContent::PING_REQUEST: {
-      auto ptr = reinterpret_cast<nplex::msgs::PingRequestT *>(value);
-      delete ptr;
-      break;
-    }
-    case MsgContent::PING_RESPONSE: {
-      auto ptr = reinterpret_cast<nplex::msgs::PingResponseT *>(value);
+    case MsgContent::KEEPALIVE: {
+      auto ptr = reinterpret_cast<nplex::msgs::KeepAliveT *>(value);
       delete ptr;
       break;
     }
@@ -3927,6 +4069,11 @@ inline void MsgContentUnion::Reset() {
       delete ptr;
       break;
     }
+    case MsgContent::UPDATES_ACK: {
+      auto ptr = reinterpret_cast<nplex::msgs::UpdatesAckT *>(value);
+      delete ptr;
+      break;
+    }
     case MsgContent::SESSIONS_REQUEST: {
       auto ptr = reinterpret_cast<nplex::msgs::SessionsRequestT *>(value);
       delete ptr;
@@ -3942,8 +4089,13 @@ inline void MsgContentUnion::Reset() {
       delete ptr;
       break;
     }
-    case MsgContent::KEEPALIVE_PUSH: {
-      auto ptr = reinterpret_cast<nplex::msgs::KeepAlivePushT *>(value);
+    case MsgContent::PING_REQUEST: {
+      auto ptr = reinterpret_cast<nplex::msgs::PingRequestT *>(value);
+      delete ptr;
+      break;
+    }
+    case MsgContent::PING_RESPONSE: {
+      auto ptr = reinterpret_cast<nplex::msgs::PingResponseT *>(value);
       delete ptr;
       break;
     }

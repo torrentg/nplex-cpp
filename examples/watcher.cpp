@@ -185,7 +185,7 @@ int main(int argc, char *argv[])
         std::signal(SIGTERM, signal_handler);
 
         g_client = client::create(params);
-        
+
         auto reactor = std::make_shared<watcher_reactor>(print_data, print_sessions);
         g_client->set_reactor(reactor);
 

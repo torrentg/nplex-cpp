@@ -111,7 +111,6 @@ TEST_CASE("PingResponse")
     PingResponseT resp = {
         {},         // Native table
         2,          // cid
-        2048,       // crev
         "payload"   // payload
     };
 
@@ -120,7 +119,6 @@ TEST_CASE("PingResponse")
 
     REQUIRE(ptr);
     CHECK(ptr->cid() == 2);
-    CHECK(ptr->crev() == 2048);
     CHECK(ptr->payload()->str() == "payload");
 }
 
@@ -308,7 +306,7 @@ TEST_CASE("SubmitRequest")
 {
     SubmitRequestT req = make_submit_request(
         4,          // cid
-        2048,       // crev
+        2048,       // urev
         1,          // tx_type
         {
             { .key = "key1", .value = {1, 2, 3}},
@@ -329,7 +327,7 @@ TEST_CASE("SubmitRequest")
 
     REQUIRE(ptr);
     CHECK(ptr->cid() == 4);
-    CHECK(ptr->crev() == 2048);
+    CHECK(ptr->urev() == 2048);
     CHECK(ptr->tx_type() == 1);
 
     REQUIRE(ptr->upserts());
@@ -402,7 +400,7 @@ TEST_CASE("SubmitRequest-hard")
         MsgContent::SUBMIT_REQUEST, 
         CreateSubmitRequest(builder, 
             4,          // cid
-            2048,       // crev
+            2048,       // urev
             1,          // tx_type
             builder.CreateVector(upserts),
             builder.CreateVector(deletes),
@@ -424,7 +422,7 @@ TEST_CASE("SubmitRequest-hard")
     auto *submit = ptr->content_as_SUBMIT_REQUEST();
     REQUIRE(submit);
     CHECK(submit->cid() == 4);
-    CHECK(submit->crev() == 2048);
+    CHECK(submit->urev() == 2048);
     CHECK(submit->tx_type() == 1);
     REQUIRE(submit->upserts());
     CHECK(submit->upserts()->size() == 2);
@@ -455,18 +453,34 @@ TEST_CASE("SubmitResponse")
     CHECK(ptr->erev() == 2049);
 }
 
-TEST_CASE("KeepAlivePush")
+TEST_CASE("KeepAlive")
 {
-    KeepAlivePushT req = {
+    KeepAliveT req = {
         {},         // Native table
-        2049        // crev
+        2049,       // crev
+        2345        // lag
     };
 
     auto buf = serialize(req);
-    auto *ptr = ::GetRoot<nplex::msgs::KeepAlivePush>(buf.data());
+    auto *ptr = ::GetRoot<nplex::msgs::KeepAlive>(buf.data());
 
     REQUIRE(ptr);
     CHECK(ptr->crev() == 2049);
+    CHECK(ptr->lag() == 2345);
+}
+
+TEST_CASE("UpdatesAck")
+{
+    UpdatesAckT req = {
+        {},         // Native table
+        42          // urev
+    };
+
+    auto buf = serialize(req);
+    auto *ptr = ::GetRoot<nplex::msgs::UpdatesAck>(buf.data());
+
+    REQUIRE(ptr);
+    CHECK(ptr->urev() == 42);
 }
 
 TEST_CASE("Message")

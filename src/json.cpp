@@ -84,8 +84,8 @@ static const char *to_string(nplex::session_t::status_e status)
     switch (status)
     {
         case nplex::session_t::status_e::CONNECTED:     return "CONNECTED";
-        case nplex::session_t::status_e::SYNCHRONIZING: return "SYNCHRONIZING";
-        case nplex::session_t::status_e::SYNCHRONIZED:  return "SYNCHRONIZED";
+        case nplex::session_t::status_e::CATCHING_UP:   return "CATCHING_UP";
+        case nplex::session_t::status_e::LIVE:          return "LIVE";
         case nplex::session_t::status_e::DISCONNECTED:  return "DISCONNECTED";
     }
 

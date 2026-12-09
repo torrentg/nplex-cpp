@@ -117,7 +117,7 @@ flatbuffers::DetachedBuffer nplex::create_updates_request(std::size_t cid, rev_t
     return builder.Release();
 }
 
-flatbuffers::DetachedBuffer nplex::create_submit_request(std::size_t cid, rev_t crev, bool force, const tx_impl_ptr &tx)
+flatbuffers::DetachedBuffer nplex::create_submit_request(std::size_t cid, rev_t urev, bool force, const tx_impl_ptr &tx)
 {
     FlatBufferBuilder builder;
     std::vector<Offset<KeyValue>> upserts;
@@ -159,7 +159,7 @@ flatbuffers::DetachedBuffer nplex::create_submit_request(std::size_t cid, rev_t 
         MsgContent::SUBMIT_REQUEST, 
         CreateSubmitRequest(builder, 
             cid,
-            (tx->isolation() == transaction::isolation_e::SERIALIZABLE ? tx->rev_creation() : crev),
+            (tx->isolation() == transaction::isolation_e::SERIALIZABLE ? tx->rev_creation() : urev),
             tx->type(),
             builder.CreateVector(upserts),
             builder.CreateVector(deletes),
@@ -181,6 +181,21 @@ flatbuffers::DetachedBuffer nplex::create_sessions_request(std::size_t cid, bool
         CreateSessionsRequest(builder,
             cid,
             stream
+        ).Union()
+    );
+
+    builder.Finish(msg);
+    return builder.Release();
+}
+
+flatbuffers::DetachedBuffer nplex::create_updates_ack(rev_t urev)
+{
+    FlatBufferBuilder builder;
+
+    auto msg = CreateMessage(builder,
+        MsgContent::UPDATES_ACK,
+        CreateUpdatesAck(builder,
+            urev
         ).Union()
     );
 

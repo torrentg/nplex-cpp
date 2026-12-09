@@ -622,7 +622,7 @@ void nplex::transaction_impl::set_submit_result(msgs::SubmitCode code)
         return;
 
     log_debug("Tx {} submit result: {}", m_id, msgs::EnumNameSubmitCode(code));
-    
+
     switch (code)
     {
         case msgs::SubmitCode::ACCEPTED:
@@ -666,7 +666,7 @@ void nplex::transaction_impl::confirm_commit([[maybe_unused]] rev_t rev)
 
     if (m_state != state_e::ACCEPTED)
         return;
-    
+
     set_state(state_e::COMMITTED);
     m_promise.set_value(submit_e::COMMITTED);
 }

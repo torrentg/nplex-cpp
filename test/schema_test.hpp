@@ -63,11 +63,11 @@ namespace tests {
         return push;
     }
 
-    inline nplex::msgs::SubmitRequestT make_submit_request(std::size_t cid, std::size_t crev, std::uint32_t tx_type, const std::vector<nplex::msgs::KeyValueT> &upserts, const std::vector<std::string> &deletes, const std::vector<std::string> &depends)
+    inline nplex::msgs::SubmitRequestT make_submit_request(std::size_t cid, std::size_t urev, std::uint32_t tx_type, const std::vector<nplex::msgs::KeyValueT> &upserts, const std::vector<std::string> &deletes, const std::vector<std::string> &depends)
     {
         nplex::msgs::SubmitRequestT req;
         req.cid = cid;
-        req.crev = crev;
+        req.urev = urev;
         req.tx_type = tx_type;
         req.upserts = make_vector_unique_ptr(upserts);
         req.deletes = deletes;

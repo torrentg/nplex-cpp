@@ -91,7 +91,7 @@ class value_t
   private:  // Types
 
     static const gto::cstring EMPTY;
-    friend struct store_t;
+    friend class store_t;
 
   private:  // Members
 
@@ -126,8 +126,8 @@ struct session_t
 {
     enum class status_e : std::uint8_t {
         CONNECTED,
-        SYNCHRONIZING,
-        SYNCHRONIZED,
+        CATCHING_UP,
+        LIVE,
         DISCONNECTED
     };
 

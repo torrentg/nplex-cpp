@@ -18,8 +18,8 @@
 namespace nplex {
 
 // Forward declarations
-struct store_t;
 struct user_t;
+class store_t;
 
 using store_ptr = std::shared_ptr<store_t>;
 using user_ptr = std::shared_ptr<user_t>;
@@ -76,7 +76,7 @@ struct sessions_req_t : public request_t {
 struct tx_comparator
 {
     using is_transparent = std::true_type;
-    
+
     template<typename T, typename U>
     bool operator()(const T &a, const U &b) const
     {
@@ -168,7 +168,7 @@ class client_impl final : public client, public loggable, public std::enable_sha
     set_tx_t m_transactions;                        //!< List of current transactions.
     client_params_t m_params;                       //!< Client params.
     rev_t m_rev0 = 0;                               //!< Initial revision.
-    
+
     std::shared_ptr<reactor> m_reactor;             //!< Client reactor.
     std::shared_ptr<manager> m_manager;             //!< Lifecycle manager.
 
@@ -216,8 +216,8 @@ class client_impl final : public client, public loggable, public std::enable_sha
     void process_sessions_resp(const msgs::SessionsResponse *resp);
     void process_updates_push(const msgs::UpdatesPush *resp);
     void process_sessions_push(const msgs::SessionsPush *resp);
-    void process_keepalive_push(const msgs::KeepAlivePush *resp);
-    void process_ping_resp(const msgs::PingResponse *resp);
+    void process_keepalive(const msgs::KeepAlive *resp);
+    void process_ping_response(const msgs::PingResponse *resp);
     void process_update(const msgs::Update *upd);
 };
 
