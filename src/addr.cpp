@@ -32,11 +32,11 @@ namespace {
     }
 }
 
-nplex::addr_t::addr_t(const std::string_view &str)
+nplex::addr_t::addr_t(std::string_view str)
 {
     auto pos = str.find_last_of(':');
 
-    if (pos == std::string::npos)
+    if (pos == std::string_view::npos)
         throw std::invalid_argument(fmt::format("'{}' is an invalid address (port not found)", str));
 
     const auto port_len = str.size() - pos - 1;

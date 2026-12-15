@@ -20,7 +20,7 @@ using client_ptr = std::shared_ptr<client>;
 struct params_t
 {
     std::string servers;                //!< Comma‑separated server list (ex: "host1:port1, host2:port2").
-    std::string user;                   //!< User name (as declared in the nplex.ini server file).
+    std::string username;               //!< User name (as declared in the nplex.ini server file).
     std::string password;               //!< User password (as declared in the nplex.ini server file).
     std::uint32_t max_active_txs = 0;   //!< Maximum number of concurrent transactions (0 = unlimited).
     std::uint32_t max_unack_msgs = 0;   //!< Maximum number of output in-flight messages (0 = unlimited).
@@ -223,7 +223,7 @@ class reactor
      * @param[in] changes List of changes.
      */
     virtual void on_event_data([[maybe_unused]] client &cli, 
-                               [[maybe_unused]] const const_meta_ptr &meta, 
+                               [[maybe_unused]] const meta_ptr &meta, 
                                [[maybe_unused]] const std::vector<change_t> &changes) {}
 
     /**

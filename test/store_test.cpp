@@ -39,47 +39,31 @@ TEST_CASE("store_load")
 
     CHECK(store.m_rev == 1024);
 
-    CHECK(store.m_users.size() == 2);
-    CHECK(store.m_users.contains("jdoe"));
-    CHECK(store.m_users.contains("ljohnson"));
-
-    CHECK(store.m_metas.size() == 2);
-
-    auto metas_it = store.m_metas.find(42);
-    REQUIRE(metas_it != store.m_metas.end());
-    CHECK(metas_it->second->rev == 42);
-    CHECK(metas_it->second->timestamp == millis_t{1234567890});
-    CHECK(metas_it->second->tx_type == 15);
-    CHECK(metas_it->second->user == "jdoe");
-
-    metas_it = store.m_metas.find(546);
-    REQUIRE(metas_it != store.m_metas.end());
-    CHECK(metas_it->second->rev == 546);
-    CHECK(metas_it->second->timestamp == millis_t{1234567999});
-    CHECK(metas_it->second->tx_type == 7);
-    CHECK(metas_it->second->user == "ljohnson");
+    CHECK(store.m_usernames.size() == 2);
+    CHECK(store.m_usernames.contains("jdoe"));
+    CHECK(store.m_usernames.contains("ljohnson"));
 
     CHECK(store.m_data.size() == 4);
 
     auto data_it = store.m_data.find("key1");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 42);
-    CHECK(data_it->second->data() == gto::cstring{"a"});
+    CHECK(data_it->second->value() == gto::cstring{"a"});
 
     data_it = store.m_data.find("key2");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 42);
-    CHECK(data_it->second->data() == gto::cstring{"b"});
+    CHECK(data_it->second->value() == gto::cstring{"b"});
 
     data_it = store.m_data.find("key5");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 546);
-    CHECK(data_it->second->data() == gto::cstring{"e"});
+    CHECK(data_it->second->value() == gto::cstring{"e"});
 
     data_it = store.m_data.find("key6");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 546);
-    CHECK(data_it->second->data() == gto::cstring{"f"});
+    CHECK(data_it->second->value() == gto::cstring{"f"});
 }
 
 TEST_CASE("store_load_empty")
@@ -96,8 +80,7 @@ TEST_CASE("store_load_empty")
     REQUIRE_NOTHROW(store.load(ptr));
 
     CHECK(store.m_rev == 1024);
-    CHECK(store.m_users.size() == 0);
-    CHECK(store.m_metas.size() == 0);
+    CHECK(store.m_usernames.size() == 0);
     CHECK(store.m_data.size() == 0);
 }
 
@@ -108,8 +91,7 @@ TEST_CASE("store_load_nullptr")
     REQUIRE_NOTHROW(store.load(nullptr));
 
     CHECK(store.m_rev == 0);
-    CHECK(store.m_users.size() == 0);
-    CHECK(store.m_metas.size() == 0);
+    CHECK(store.m_usernames.size() == 0);
     CHECK(store.m_data.size() == 0);
 }
 
@@ -242,23 +224,22 @@ TEST_CASE("store_update")
     CHECK(changes[0].action == change_t::action_e::UPDATE);
     CHECK(changes[0].key == "key2");
     CHECK(changes[0].old_value->rev() == 42);
-    CHECK(changes[0].old_value->data() == gto::cstring("b"));
+    CHECK(changes[0].old_value->value() == gto::cstring("b"));
     CHECK(changes[0].new_value->rev() == 1032);
-    CHECK(changes[0].new_value->data() == gto::cstring("x"));
+    CHECK(changes[0].new_value->value() == gto::cstring("x"));
     CHECK(changes[1].action == change_t::action_e::CREATE);
     CHECK(changes[1].key == "key4");
     CHECK(changes[1].new_value->rev() == 1032);
-    CHECK(changes[1].new_value->data() == gto::cstring("y"));
+    CHECK(changes[1].new_value->value() == gto::cstring("y"));
     CHECK(changes[2].action == change_t::action_e::DELETE);
     CHECK(changes[2].key == "key1");
     CHECK(changes[2].old_value->rev() == 42);
-    CHECK(changes[2].old_value->data() == gto::cstring("a"));
+    CHECK(changes[2].old_value->value() == gto::cstring("a"));
 
     // content = {key2, key3, key4}
     CHECK(store.m_rev == 1032);
     CHECK(store.m_data.size() == 3);
-    CHECK(store.m_users.size() == 2);
-    CHECK(store.m_metas.size() == 2);
+    CHECK(store.m_usernames.size() == 2);
 
     auto data_it = store.m_data.find("key1");
     CHECK(data_it == store.m_data.end());
@@ -266,17 +247,17 @@ TEST_CASE("store_update")
     data_it = store.m_data.find("key2");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 1032);
-    CHECK(data_it->second->data() == gto::cstring("x"));
+    CHECK(data_it->second->value() == gto::cstring("x"));
 
     data_it = store.m_data.find("key3");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 42);
-    CHECK(data_it->second->data() == gto::cstring("c"));
+    CHECK(data_it->second->value() == gto::cstring("c"));
 
     data_it = store.m_data.find("key4");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 1032);
-    CHECK(data_it->second->data() == gto::cstring("y"));
+    CHECK(data_it->second->value() == gto::cstring("y"));
 
     auto update2 = make_update(1033, "ljohnson", 1234567892, 14,
         {}, // no upserts
@@ -294,17 +275,13 @@ TEST_CASE("store_update")
     CHECK(changes[0].action == change_t::action_e::DELETE);
     CHECK(changes[0].key == "key3");
     CHECK(changes[0].old_value->rev() == 42);
-    CHECK(changes[0].old_value->data() == gto::cstring("c"));
+    CHECK(changes[0].old_value->value() == gto::cstring("c"));
 
     // content = {key2, key4}
     CHECK(store.m_rev == 1033);
     CHECK(store.m_data.size() == 2);
 
-    // we verify that unreferenced matedata and user was removed
-    CHECK(store.m_users.size() == 1);
-    CHECK(store.m_metas.size() == 1);
-
-    CHECK(store.m_users.contains("ljohnson"));
+    CHECK(store.m_usernames.contains("ljohnson"));
     CHECK(store.m_data.find("key2") != store.m_data.end());
     CHECK(store.m_data.find("key4") != store.m_data.end());
 }
@@ -352,7 +329,7 @@ TEST_CASE("store_update_empty_value")
     CHECK(changes[0].action == change_t::action_e::CREATE);
     CHECK(changes[0].key == "key1");
     CHECK(changes[0].new_value->rev() == 546);
-    CHECK(changes[0].new_value->data() == gto::cstring{});
+    CHECK(changes[0].new_value->value() == gto::cstring{});
 }
 
 TEST_CASE("store_update_error_prev_rev")

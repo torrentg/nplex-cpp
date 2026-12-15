@@ -15,7 +15,7 @@ using tx_impl_ptr = std::shared_ptr<transaction_impl>;
 /**
  * Network frame:
  * 
-*  +--------------+--------------+-------------------+
+ *  +--------------+--------------+-------------------+
  *  | length       | checksum     | content           |
  *  +--------------+--------------+-------------------+
  *  | 4 bytes      | 4 bytes      | N bytes           |
@@ -62,7 +62,7 @@ struct outgoing_network_frame_t
  * @return The message or 
  *         nullptr on error.
  */
-const msgs::Message * parse_network_frame(const char *ptr, size_t len);
+const msgs::Message * parse_network_frame(const char *ptr, std::size_t len);
 
 /**
  * Helper functions to create messages.

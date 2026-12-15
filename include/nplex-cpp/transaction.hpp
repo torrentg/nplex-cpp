@@ -93,7 +93,7 @@ class transaction
         REJECTED_OTHER              //!< Commit was rejected due to other reasons.
     };
 
-    using callback_t = std::function<bool(const key_t &key, const value_t &value)>;
+    using callback_t = std::function<bool(const key_t &key, const stored_value_t &value)>;
 
     virtual ~transaction() = default;
     virtual isolation_e isolation() const = 0;
@@ -117,10 +117,10 @@ class transaction
      * transactions. This value is not used by the Nplex client or server, 
      * it is only for user reference. By default, its value is '0'.
      * 
-     * @param[in] type User-defined type of the transaction.
+     * @param[in] val User-defined type of the transaction.
      */
     virtual std::uint32_t type() const = 0;
-    virtual void set_type(std::uint32_t type) = 0;
+    virtual void type(std::uint32_t val) = 0;
 
     /**
      * Database revision. Its value depends on the isolation level:
@@ -175,7 +175,7 @@ class transaction
      * 
      * @exception nplex_exception tx-not-open, or invalid-key.
      */
-    virtual value_ptr read(const char *key, bool add_dependency = false) = 0;
+    virtual stored_value_ptr read(const char *key, bool add_dependency = false) = 0;
 
     /**
      * Read a key-value pair, or return a default value if not found.
@@ -195,15 +195,7 @@ class transaction
      * 
      * @exception nplex_exception tx-not-open, or invalid-key.
      */
-    value_ptr read_or(const char *key, const std::string_view &default_data, bool check = false)
-    {
-        auto value = read(key, check);
-
-        if (value == nullptr)
-            return std::make_shared<value_t>(gto::cstring(default_data), nullptr);
-
-        return value;
-    }
+    virtual stored_value_ptr read_or(const char *key, std::string_view default_data, bool check = false) = 0;
 
     /**
      * Update a key-value or insert it if not exists.
@@ -215,7 +207,7 @@ class transaction
      * 
      * @exception nplex_exception tx-read-only, or tx-not-open, or invalid-key, or no-permissions.
      */
-    virtual void upsert(const char *key, const std::string_view &data) = 0;
+    virtual void upsert(const char *key, std::string_view data) = 0;
 
     /**
      * Update a key-value or insert it if not exists.
@@ -234,7 +226,7 @@ class transaction
      * 
      * @exception nplex_exception tx-read-only, or tx-not-open, or invalid-key, or no-permissions.
      */
-    virtual bool upsert_if_changed(const char *key, const std::string_view &data) = 0;
+    virtual bool upsert_if_changed(const char *key, std::string_view data) = 0;
 
     /**
      * Remove a key-value pair.
@@ -318,13 +310,13 @@ class transaction
      * @note Don't block on callback, as this function locks the database.
      * 
      * @example: Simple iteration.
-     *  tx.for_each([](const key_t &key, const value_t &value) {
+     *  tx.for_each([](const key_t &key, const stored_value_t &value) {
      *      std::cout << key << " = " << value.data() << std::endl;
      *      return true;
      *  });
      * 
      * @example: Search for a value.
-     *  tx.for_each("/users/\*\/name", [&id](const key_t &key, const value_t &value) {
+     *  tx.for_each("/users/\*\/name", [&id](const key_t &key, const stored_value_t &value) {
      *      if (value.data().contains("mr_hacker")) {
      *          id = key;
      *          return false;
@@ -333,7 +325,7 @@ class transaction
      *  });
      * 
      * @example: Alter database content.
-     *  tx.for_each("/users/\*\/name", [&tx](const key_t &key, const value_t &value) {
+     *  tx.for_each("/users/\*\/name", [&tx](const key_t &key, const stored_value_t &value) {
      *      if (value.data().contains("mr_hacker"))
      *          tx.remove(key);
      *      return true;

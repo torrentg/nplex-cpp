@@ -15,7 +15,7 @@ struct connection_params_t
 
 struct client_params_t
 {
-    std::string user;                           //!< User name.
+    std::string username;                       //!< User name.
     std::string password;                       //!< User password.
     std::vector<addr_t> servers;                //!< List of servers.
     std::uint32_t max_active_txs = UINT32_MAX;  //!< Maximum number of concurrent transactions (> 0).

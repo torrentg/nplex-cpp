@@ -5,6 +5,7 @@
 #include <memory>
 #include <mutex>
 #include <map>
+#include <set>
 
 namespace nplex {
 
@@ -29,13 +30,15 @@ namespace msgs {
  */
 class store_t
 {
+    using data_map_t = std::map<key_t, stored_value_ptr, gto::cstring_compare>;   // Key-value data store
+    using username_set_t = std::set<username_t, gto::cstring_compare>;            // Set of usernames
+
   public:
 
     rev_t m_rev = 0;
     mutable std::recursive_mutex m_mutex;
-    std::map<key_t, value_ptr, gto::cstring_compare> m_data;
-    std::map<rev_t, meta_ptr> m_metas;
-    std::map<gto::cstring, std::uint32_t, gto::cstring_compare> m_users; // value=num_refs
+    data_map_t m_data;
+    username_set_t m_usernames;
 
   public:
 
@@ -75,6 +78,15 @@ class store_t
   private:
 
     /**
+     * Get a unified username.
+     * 
+     * @param[in] username User name to unify.
+     * 
+     * @return Unified username.
+     */
+    username_t get_unified_username(std::string_view username);
+
+    /**
      * Creates a transaction metadata object.
      * Updates metas and users store objects.
      * Caution, internal function not guarded by the mutex.
@@ -86,14 +98,6 @@ class store_t
     meta_ptr create_meta(const msgs::Update *updmsg);
 
     /**
-     * Release a metadata decreasing the ref counters and removing 
-     * entries in metas and users if required.
-     * 
-     * @param[in] meta Metadata to release.
-     */
-    void release_meta(const meta_ptr &meta);
-
-    /**
      * Upsert an entry updating content accordingly.
      * 
      * @param[in] key Key to insert or update.
@@ -101,7 +105,7 @@ class store_t
      * 
      * @return The change done.
      */
-    change_t upsert_entry(const char *key, const value_ptr &value);
+    change_t upsert_entry(const char *key, const stored_value_ptr &value);
 
     /**
      * Delete an entry updating content accordingly.

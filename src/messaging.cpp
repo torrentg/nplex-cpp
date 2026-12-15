@@ -21,11 +21,11 @@ nplex::outgoing_network_frame_t::outgoing_network_frame_t(DetachedBuffer &&msg) 
     checksum = crc32(reinterpret_cast<const char *>(content.data()), content.size());
     checksum = htonl(checksum);
 
-    buf[0] = uv_buf_t{.base = reinterpret_cast<char *>(&len), .len = 2 * sizeof(uint32_t)};
+    buf[0] = uv_buf_t{.base = reinterpret_cast<char *>(&len), .len = 2 * sizeof(std::uint32_t)};
     buf[1] = uv_buf_t{.base = reinterpret_cast<char *>(content.data()), .len = content.size()};
 }
 
-const nplex::msgs::Message * nplex::parse_network_frame(const char *ptr, size_t len)
+const nplex::msgs::Message * nplex::parse_network_frame(const char *ptr, std::size_t len)
 {
     if (len <= 2 * sizeof(std::uint32_t))
         return nullptr;
@@ -138,8 +138,8 @@ flatbuffers::DetachedBuffer nplex::create_submit_request(std::size_t cid, rev_t 
                         builder, 
                         builder.CreateString(item.first.data(), item.first.size()), 
                         builder.CreateVector(
-                            (const std::uint8_t *)std::get<value_ptr>(item.second)->data().c_str(), 
-                            std::get<value_ptr>(item.second)->data().size()
+                            (const std::uint8_t *)std::get<stored_value_ptr>(item.second)->data(), 
+                            std::get<stored_value_ptr>(item.second)->size()
                         )
                     )
                 );

@@ -234,6 +234,7 @@ target_sources(
     nplex-cpp
     PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/deps/base64.hpp
+    ${CMAKE_CURRENT_LIST_DIR}/deps/counted_ptr.hpp
     ${CMAKE_CURRENT_LIST_DIR}/deps/cqueue.hpp
     ${CMAKE_CURRENT_LIST_DIR}/deps/cstring.hpp
     ${CMAKE_CURRENT_LIST_DIR}/deps/match.c
@@ -281,7 +282,7 @@ set_target_properties(
 
 target_include_directories(
     nplex-cpp
-    PRIVATE
+    SYSTEM PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/deps
     PUBLIC
     ${LIBUV_INCLUDE_DIRS}

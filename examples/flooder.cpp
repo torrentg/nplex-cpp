@@ -29,7 +29,7 @@ using sclock = std::chrono::steady_clock;
 
 struct config_t
 {
-    std::string user;
+    std::string username;
     std::string password;
     std::string servers;
     std::uint32_t tx_per_sec     = 0;
@@ -79,14 +79,14 @@ class flooder_reactor final : public nplex::reactor
 
         m_existing_keys.clear();
 
-        tx->for_each([this](const nplex::key_t &key, const nplex::value_t &) {
+        tx->for_each([this](const nplex::key_t &key, const nplex::stored_value_t &) {
             m_existing_keys.emplace_back(key.data(), key.size());
             return true;
         });
     }
 
     void on_event_data(nplex::client &,
-                       const nplex::const_meta_ptr &,
+                       const nplex::meta_ptr &,
                        const std::vector<nplex::change_t> &changes) override
     {
         std::lock_guard lock(m_mutex);
@@ -96,7 +96,7 @@ class flooder_reactor final : public nplex::reactor
 
         for (const auto &ch : changes) {
             if (ch.new_value)
-                m_stats.upd_bytes += ch.new_value->data().size();
+                m_stats.upd_bytes += ch.new_value->value().size();
         }
     }
 
@@ -218,7 +218,7 @@ static bool parse_args(int argc, char *argv[], config_t &cfg)
         switch (c)
         {
             case 'h': print_help(argv[0]); std::exit(EXIT_SUCCESS);
-            case 'u': cfg.user          = optarg; break;
+            case 'u': cfg.username      = optarg; break;
             case 'p': cfg.password      = optarg; break;
             case 's': cfg.servers       = optarg; break;
             case 'r': cfg.refresh_secs  = static_cast<std::uint32_t>(std::stoul(optarg)); break;
@@ -230,7 +230,7 @@ static bool parse_args(int argc, char *argv[], config_t &cfg)
         }
     }
 
-    if (cfg.user.empty()) {
+    if (cfg.username.empty()) {
         std::cerr << "Error: --user is mandatory.\n";
         return false;
     }
@@ -293,7 +293,7 @@ static std::string generate_random_data(std::uint32_t size)
 
 static std::string create_random_key()
 {
-    static size_t counter = 0;
+    static std::size_t counter = 0;
 
     std::uniform_int_distribution<std::size_t> prefix_dist(0, DICTIONARY.size() - 1);
     const auto &entry = DICTIONARY[prefix_dist(g_rng)];
@@ -317,9 +317,9 @@ static std::vector<std::string> complete_keys(const std::vector<std::string> &ex
     return std::vector<std::string>(unique_keys.begin(), unique_keys.end());
 }
 
-static std::vector<std::string_view> pick_random_keys(size_t num)
+static std::vector<std::string_view> pick_random_keys(std::size_t num)
 {
-    static std::vector<size_t> indices;
+    static std::vector<std::size_t> indices;
 
     if (num >= keys.size())
         return std::vector<std::string_view>(keys.begin(), keys.end());
@@ -330,15 +330,15 @@ static std::vector<std::string_view> pick_random_keys(size_t num)
     }
 
     // Partial Fisher-Yates
-    for (size_t i = 0; i < num; ++i) {
-        std::uniform_int_distribution<size_t> dist(i, keys.size() - 1);
+    for (std::size_t i = 0; i < num; ++i) {
+        std::uniform_int_distribution<std::size_t> dist(i, keys.size() - 1);
         std::swap(indices[i], indices[dist(g_rng)]);
     }
 
     std::vector<std::string_view> result;
     result.reserve(num);
 
-    for (size_t i = 0; i < num; ++i)
+    for (std::size_t i = 0; i < num; ++i)
         result.push_back(keys[indices[i]]);
 
     return result;
@@ -469,7 +469,7 @@ int main(int argc, char *argv[])
     try {
         nplex::params_t params = {
             .servers        = cfg.servers,
-            .user           = cfg.user,
+            .username       = cfg.username,
             .password       = cfg.password,
             .max_active_txs = cfg.max_active_tx,
         };

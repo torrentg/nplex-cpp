@@ -91,7 +91,7 @@ nplex::rev_t nplex::transaction_impl::rev() const
     }
 }
 
-nplex::value_ptr nplex::transaction_impl::read(const char *key, bool add_dependency)
+nplex::stored_value_ptr nplex::transaction_impl::read(const char *key, bool add_dependency)
 {
     if (!is_valid_key(key))
         throw nplex_exception("Trying to read an invalid key: {}", key);
@@ -110,7 +110,7 @@ nplex::value_ptr nplex::transaction_impl::read(const char *key, bool add_depende
         if (std::get<action_e>(it_tx->second) == action_e::DELETE)
             return {};
 
-        if (std::get<value_ptr>(it_tx->second) == nullptr)
+        if (std::get<stored_value_ptr>(it_tx->second) == nullptr)
             return {};
 
         if (std::get<action_e>(it_tx->second) == action_e::SNAPSHOT) {
@@ -121,7 +121,7 @@ nplex::value_ptr nplex::transaction_impl::read(const char *key, bool add_depende
         if (add_dependency)
             this->depends_on(key);
 
-        return std::get<value_ptr>(it_tx->second);
+        return std::get<stored_value_ptr>(it_tx->second);
     }
 
     std::lock_guard<decltype(m_store->m_mutex)> lock_store(m_store->m_mutex);
@@ -146,17 +146,27 @@ nplex::value_ptr nplex::transaction_impl::read(const char *key, bool add_depende
     return it_store->second;
 }
 
-void nplex::transaction_impl::upsert(const char *key, const std::string_view &data)
+nplex::stored_value_ptr nplex::transaction_impl::read_or(const char *key, std::string_view default_data, bool check)
+{
+    auto value = read(key, check);
+
+    if (value == nullptr)
+        return gto::make_counted<const stored_value_t>(gto::cstring(default_data), nullptr);
+
+    return value;
+}
+
+void nplex::transaction_impl::upsert(const char *key, std::string_view data)
 {
     upsert_internal(key, data, true);
 }
 
-bool nplex::transaction_impl::upsert_if_changed(const char *key, const std::string_view &data)
+bool nplex::transaction_impl::upsert_if_changed(const char *key, std::string_view data)
 {
     return upsert_internal(key, data, false);
 }
 
-bool nplex::transaction_impl::upsert_internal(const char *key, const std::string_view &data, bool force)
+bool nplex::transaction_impl::upsert_internal(const char *key, std::string_view data, bool force)
 {
     if (!is_valid_key(key) || data.empty())
         throw std::invalid_argument("Invalid key or invalid data");
@@ -164,7 +174,7 @@ bool nplex::transaction_impl::upsert_internal(const char *key, const std::string
     if (m_read_only)
         throw nplex_exception("Transaction is read-only");
 
-    auto value = std::make_shared<value_t>(
+    auto value = gto::make_counted<const stored_value_t>(
         gto::cstring{data.data(), data.size()}, 
         meta_ptr{}  // Metadata is empty because the current transaction was not committed
     );
@@ -189,13 +199,13 @@ bool nplex::transaction_impl::upsert_internal(const char *key, const std::string
         // Case: Same value and not force
         if (!force && 
             std::get<action_e>(it_tx->second) != action_e::DELETE && 
-            std::get<value_ptr>(it_tx->second) &&
-            std::get<value_ptr>(it_tx->second)->data() == value->data())
+            std::get<stored_value_ptr>(it_tx->second) &&
+            std::get<stored_value_ptr>(it_tx->second)->value() == value->value())
             return false;
 
         // Case: distinct value (or force mode)
         std::get<action_e>(it_tx->second) = action_e::UPSERT;
-        std::get<value_ptr>(it_tx->second) = value;
+        std::get<stored_value_ptr>(it_tx->second) = value;
         return true;
     }
 
@@ -218,7 +228,7 @@ bool nplex::transaction_impl::upsert_internal(const char *key, const std::string
         throw nplex_exception("not authorized to update key {}", key);
 
     // Case: key exists in database AND has the same value
-    if (!force && it_store->second->data() == value->data())
+    if (!force && it_store->second->value() == value->value())
     {
         if (m_isolation_level == transaction::isolation_e::REPEATABLE_READ)
             m_items.emplace(it_store->first, std::make_tuple(action_e::READ, it_store->second));
@@ -257,7 +267,7 @@ bool nplex::transaction_impl::remove(const key_t &key)
         // Case: Previously read/snapshot and not found
         if ((std::get<action_e>(it_tx->second) == action_e::READ ||
              std::get<action_e>(it_tx->second) == action_e::SNAPSHOT) && 
-            std::get<value_ptr>(it_tx->second) == nullptr)
+            std::get<stored_value_ptr>(it_tx->second) == nullptr)
             return false;
 
         // Case: Previously removed
@@ -266,7 +276,7 @@ bool nplex::transaction_impl::remove(const key_t &key)
 
         // Case: Previously read or upserted
         std::get<action_e>(it_tx->second) = action_e::DELETE;
-        std::get<value_ptr>(it_tx->second) = nullptr;
+        std::get<stored_value_ptr>(it_tx->second) = nullptr;
         return true;
     }
 
@@ -295,7 +305,7 @@ std::size_t nplex::transaction_impl::remove(const char *pattern)
     std::lock_guard<decltype(m_mutex_items)> lock_items(m_mutex_items);
     std::lock_guard<decltype(m_store->m_mutex)> lock_store(m_store->m_mutex);
 
-    auto ret = for_each(pattern, [this](const key_t &key, [[maybe_unused]] const value_t &value) {
+    auto ret = for_each(pattern, [this](const key_t &key, [[maybe_unused]] const stored_value_t &value) {
         remove(key);
         return true;
     });
@@ -335,7 +345,7 @@ std::size_t nplex::transaction_impl::for_each(const char *pattern, const callbac
     std::lock_guard<decltype(m_store->m_mutex)> lock_store(m_store->m_mutex);
 
     auto kvs = for_each_internal(pattern);
-    size_t ret = 0;
+    std::size_t ret = 0;
 
     for (const auto &kv : kvs)
         if (ret++, !callback(kv.first, *kv.second))
@@ -348,13 +358,13 @@ std::size_t nplex::transaction_impl::for_each(const char *pattern, const callbac
  * Internal method.
  * State is not checked and it is not guarded with a mutex.
  */
-std::vector<std::pair<nplex::key_t, nplex::value_ptr>> nplex::transaction_impl::for_each_internal(const char *pattern)
+std::vector<std::pair<nplex::key_t, nplex::stored_value_ptr>> nplex::transaction_impl::for_each_internal(const char *pattern)
 {
     if (!pattern || *pattern == '\0')
         pattern = "**";
 
-    std::vector<std::pair<key_t, value_ptr>> ret;
-    std::vector<std::pair<key_t, value_ptr>> pinned;
+    std::vector<std::pair<key_t, stored_value_ptr>> ret;
+    std::vector<std::pair<key_t, stored_value_ptr>> pinned;
     std::string_view prefix = std::string_view{pattern, strcspn(pattern, "*?")};
     auto it_tx = (prefix.empty() ? m_items.begin() : m_items.lower_bound(prefix));
     auto it_tx_end = m_items.end();
@@ -389,8 +399,8 @@ std::vector<std::pair<nplex::key_t, nplex::value_ptr>> nplex::transaction_impl::
         {
             if (it_tx->first < it_store->first) // key in transaction
             {
-                if (std::get<action_e>(it_tx->second) != action_e::DELETE && std::get<value_ptr>(it_tx->second))
-                    ret.emplace_back(it_tx->first, std::get<value_ptr>(it_tx->second));
+                if (std::get<action_e>(it_tx->second) != action_e::DELETE && std::get<stored_value_ptr>(it_tx->second))
+                    ret.emplace_back(it_tx->first, std::get<stored_value_ptr>(it_tx->second));
 
                 if (std::get<action_e>(it_tx->second) == action_e::SNAPSHOT) {
                     std::get<action_e>(it_tx->second) = action_e::READ;
@@ -410,8 +420,8 @@ std::vector<std::pair<nplex::key_t, nplex::value_ptr>> nplex::transaction_impl::
             }
             else  // key in both places
             {
-                if (std::get<action_e>(it_tx->second) != action_e::DELETE && std::get<value_ptr>(it_tx->second))
-                    ret.emplace_back(it_tx->first, std::get<value_ptr>(it_tx->second));
+                if (std::get<action_e>(it_tx->second) != action_e::DELETE && std::get<stored_value_ptr>(it_tx->second))
+                    ret.emplace_back(it_tx->first, std::get<stored_value_ptr>(it_tx->second));
 
                 if (std::get<action_e>(it_tx->second) == action_e::SNAPSHOT) {
                     std::get<action_e>(it_tx->second) = action_e::READ;
@@ -424,8 +434,8 @@ std::vector<std::pair<nplex::key_t, nplex::value_ptr>> nplex::transaction_impl::
         }
         else if (it_tx != it_tx_end)  // key only in transaction
         {
-            if (std::get<action_e>(it_tx->second) != action_e::DELETE && std::get<value_ptr>(it_tx->second))
-                ret.emplace_back(it_tx->first, std::get<value_ptr>(it_tx->second));
+            if (std::get<action_e>(it_tx->second) != action_e::DELETE && std::get<stored_value_ptr>(it_tx->second))
+                ret.emplace_back(it_tx->first, std::get<stored_value_ptr>(it_tx->second));
 
             if (std::get<action_e>(it_tx->second) == action_e::SNAPSHOT) {
                 std::get<action_e>(it_tx->second) = action_e::READ;

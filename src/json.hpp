@@ -21,7 +21,7 @@ namespace nplex {
  *
  * @return A string containing the JSON representation of the key-value pair.
  */
-std::string data_to_json(const key_t &key, const value_t &value);
+std::string keyval_to_json(const key_t &key, const stored_value_t &value);
 
 /**
  * Prints a current session in JSON format.
@@ -40,7 +40,7 @@ std::string session_to_json(const session_t &session);
  *
  * @return A string containing the JSON representation of the change set.
  */
-std::string event_data_to_json(const const_meta_ptr &meta, const std::vector<change_t> &changes);
+std::string event_data_to_json(const meta_ptr &meta, const std::vector<change_t> &changes);
 
 /**
  * Prints a session event in JSON format.

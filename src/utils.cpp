@@ -8,14 +8,14 @@
 #include <arpa/inet.h>
 #include <nmmintrin.h>
 
-const gto::cstring nplex::value_t::EMPTY = "";
+const nplex::username_t nplex::stored_value_t::empty_username = "";
 
 std::uint32_t nplex::ntohl_ptr(const char *ptr)
 {
     return ntohl(*reinterpret_cast<const std::uint32_t *>(ptr));
 }
 
-bool nplex::is_valid_key(const std::string_view &key)
+bool nplex::is_valid_key(std::string_view key)
 {
     const auto *ptr = reinterpret_cast<const utf8_int8_t *>(key.data());
     const auto *end = ptr + key.length();
@@ -59,7 +59,7 @@ std::string nplex::crud_to_string(std::uint8_t crud)
     };
 }
 
-std::uint8_t nplex::parse_crud(const std::string_view &str)
+std::uint8_t nplex::parse_crud(std::string_view str)
 {
     static const char *crud_str = "crud";
     std::uint8_t crud = 0;
@@ -108,18 +108,18 @@ std::string nplex::to_iso8601(std::chrono::milliseconds ms_since_epoch)
  * License: MIT or zlib licensed
  */
 __attribute__((target("sse4.2,pclmul")))
-uint32_t nplex::crc32(const char* buf, size_t len, uint32_t crc0)
+uint32_t nplex::crc32(const char* buf, std::size_t len, std::uint32_t crc0)
 {
-    if (buf == NULL || len == 0)
+    if (buf == nullptr || len == 0)
         return crc0;
 
     crc0 = ~crc0;
 
-    for (; len && ((uintptr_t)buf & 7); --len)
+    for (; len && ((std::uintptr_t)buf & 7); --len)
         crc0 = _mm_crc32_u8(crc0, static_cast<unsigned char>(*buf++));
 
     for (; len >= 8; buf += 8, len -= 8)
-        crc0 = _mm_crc32_u64(crc0, *(const uint64_t*)buf);
+        crc0 = _mm_crc32_u64(crc0, *(const std::uint64_t*)buf);
 
     for (; len; --len)
         crc0 = _mm_crc32_u8(crc0, static_cast<unsigned char>(*buf++));

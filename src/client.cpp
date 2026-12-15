@@ -9,13 +9,13 @@ static nplex::client_params_t convert_params(const nplex::params_t &params)
 {
     nplex::client_params_t ret;
 
-    if (params.user.empty())
+    if (params.username.empty())
         throw nplex::nplex_exception("User not found");
 
     if (params.password.empty())
         throw nplex::nplex_exception("Password not found");
 
-    ret.user = params.user;
+    ret.username = params.username;
     ret.password = params.password;
     ret.max_active_txs = (params.max_active_txs == 0 ? UINT32_MAX : params.max_active_txs);
 

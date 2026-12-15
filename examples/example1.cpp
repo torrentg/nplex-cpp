@@ -26,19 +26,19 @@ static std::string to_iso8601(std::chrono::milliseconds ms_since_epoch)
 
 static void print_database_content(const nplex::client_ptr &cli)
 {
-    size_t counter = 0;
+    std::size_t counter = 0;
     auto tx = cli->create_tx();
 
     std::cout << std::endl;
     std::cout << "Nplex database content at rev " << tx->rev() << std::endl;
     std::cout << "-------------------------------------------" << std::endl;
 
-    tx->for_each([&counter](const nplex::key_t &key, const nplex::value_t &value) {
+    tx->for_each([&counter](const nplex::key_t &key, const nplex::stored_value_t &value) {
         std::cout << ++counter << ". ";
-        std::cout << key << " = " << value.data() << std::endl;
+        std::cout << key << " = " << value.value() << std::endl;
         std::cout << "  rev: " << value.rev() << std::endl;
         std::cout << "  timestamp: " << to_iso8601(value.timestamp()) << std::endl;
-        std::cout << "  user: " << value.user() << std::endl;
+        std::cout << "  user: " << value.username() << std::endl;
         std::cout << "  tx_type: " << value.tx_type() << std::endl;
         return true;
     });
@@ -78,7 +78,7 @@ static void print_active_sessions(const nplex::client_ptr &cli)
     for (const auto &session : sessions)
     {
         std::cout << ++index << ". ";
-        std::cout << "username: " << session.user << std::endl;
+        std::cout << "username: " << session.username << std::endl;
         std::cout << "  address: " << session.address << std::endl;
         std::cout << "  since: " << to_iso8601(session.since) << std::endl;
         std::cout << "  status: " << to_str(session.status) << std::endl;
@@ -95,7 +95,7 @@ static void update_content(const nplex::client_ptr &cli)
     num++;
     tx->upsert("rct.gates.3.open", std::to_string(num));                          // text content
     tx->upsert("rct.gates.3.num", {reinterpret_cast<char*>(&num), sizeof(num)});  // binary content
-    tx->set_type(42);
+    tx->type(42);
 
     try {
         auto submit_result = tx->submit().get();
@@ -116,7 +116,7 @@ int main()
         // Configure connection parameters
         nplex::params_t params = {
             .servers  = "localhost:14022, localhost:8081",
-            .user     = "admin",
+            .username = "admin",
             .password = "s3cr3t"
         };
 
@@ -140,7 +140,7 @@ int main()
         update_content(cli);
 
         // Wait until a signal is received
-        while (true) pause();
+        //while (true) pause();
 
         // Close the database, alternatively you can call `cli->close();`
         //worker.request_stop();

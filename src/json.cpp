@@ -67,7 +67,7 @@ static void json_append_escaped_text(std::string_view text, std::string &out)
     out.push_back('"');
 }
 
-static const char *to_string(nplex::change_t::action_e action)
+static const char * to_string(nplex::change_t::action_e action)
 {
     switch (action)
     {
@@ -79,7 +79,7 @@ static const char *to_string(nplex::change_t::action_e action)
     return "UNKNOWN";
 }
 
-static const char *to_string(nplex::session_t::status_e status)
+static const char * to_string(nplex::session_t::status_e status)
 {
     switch (status)
     {
@@ -92,10 +92,10 @@ static const char *to_string(nplex::session_t::status_e status)
     return "UNKNOWN";
 }
 
-static void json_append_value(const nplex::value_t &value, std::string &out)
+static void json_append_stored_value(const nplex::stored_value_t &value, std::string &out)
 {
-    const char *content = value.data().data();
-    size_t length = value.data().size();
+    const char *content = value.data();
+    std::size_t length = value.size();
     bool is_utf8 = !utf8nvalid(reinterpret_cast<const utf8_int8_t *>(content), length);
 
     out += "{";
@@ -144,7 +144,7 @@ static void json_append_change(const nplex::change_t &change, std::string &out)
         out += ",";
         json_append_text("new_value", out);
         out += ":";
-        json_append_value(*change.new_value, out);
+        json_append_stored_value(*change.new_value, out);
     }
 
     if (change.action != nplex::change_t::action_e::CREATE)
@@ -152,13 +152,13 @@ static void json_append_change(const nplex::change_t &change, std::string &out)
         out += ",";
         json_append_text("old_value", out);
         out += ":";
-        json_append_value(*change.old_value, out);
+        json_append_stored_value(*change.old_value, out);
     }
 
     out += "}";
 }
 
-static void json_append_keyval(const nplex::key_t &key, const nplex::value_t &value, std::string &out)
+static void json_append_keyval(const nplex::key_t &key, const nplex::stored_value_t &value, std::string &out)
 {
     out += "{";
     json_append_text("key", out);
@@ -168,7 +168,7 @@ static void json_append_keyval(const nplex::key_t &key, const nplex::value_t &va
 
     json_append_text("value", out);
     out += ":";
-    json_append_value(value, out);
+    json_append_stored_value(value, out);
     out += "}";
 }
 
@@ -177,7 +177,7 @@ static void json_append_session(const nplex::session_t &session, std::string &ou
     out += "{";
     json_append_text("username", out);
     out += ":";
-    json_append_escaped_text(session.user, out);
+    json_append_escaped_text(session.username, out);
     out += ",";
 
     json_append_text("address", out);
@@ -196,7 +196,7 @@ static void json_append_session(const nplex::session_t &session, std::string &ou
     out += "}";
 }
 
-static void json_append_event_data(const nplex::const_meta_ptr &meta, const std::vector<nplex::change_t> &changes, std::string &out)
+static void json_append_event_data(const nplex::meta_ptr &meta, const std::vector<nplex::change_t> &changes, std::string &out)
 {
     out += "{";
     json_append_text("rev", out);
@@ -206,7 +206,7 @@ static void json_append_event_data(const nplex::const_meta_ptr &meta, const std:
 
     json_append_text("username", out);
     out += ":";
-    json_append_escaped_text(meta ? meta->user.view() : std::string_view{}, out);
+    json_append_escaped_text(meta ? meta->username.view() : std::string_view{}, out);
     out += ",";
 
     json_append_text("timestamp", out);
@@ -223,7 +223,7 @@ static void json_append_event_data(const nplex::const_meta_ptr &meta, const std:
     out += ":";
     out += "[";
 
-    for (size_t i = 0; i < changes.size(); ++i)
+    for (std::size_t i = 0; i < changes.size(); ++i)
     {
         json_append_change(changes[i], out);
 
@@ -239,7 +239,7 @@ static void json_append_event_data(const nplex::const_meta_ptr &meta, const std:
 // JSON functions
 // ==========================================================
 
-std::string nplex::data_to_json(const key_t &key, const value_t &value)
+std::string nplex::keyval_to_json(const key_t &key, const stored_value_t &value)
 {
     std::string str;
 
@@ -269,7 +269,7 @@ std::string nplex::session_to_json(const session_t &session)
     return str;
 }
 
-std::string nplex::event_data_to_json(const const_meta_ptr &meta, const std::vector<change_t> &changes)
+std::string nplex::event_data_to_json(const meta_ptr &meta, const std::vector<change_t> &changes)
 {
     std::string str;
 

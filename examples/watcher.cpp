@@ -120,15 +120,15 @@ class watcher_reactor final : public reactor
 
         auto tx = cli.create_tx(transaction::isolation_e::READ_COMMITTED, true);
 
-        tx->for_each([this](const nplex::key_t &key, const nplex::value_t &value) {
-            std::cout << data_to_json(key, value) << '\n';
+        tx->for_each([this](const nplex::key_t &key, const nplex::stored_value_t &value) {
+            std::cout << keyval_to_json(key, value) << '\n';
             return true;
         });
 
         std::cout.flush();
     }
 
-    void on_event_data(client &, const const_meta_ptr &meta, const std::vector<change_t> &changes) override
+    void on_event_data(client &, const meta_ptr &meta, const std::vector<change_t> &changes) override
     {
         if (!m_print_data)
             return;
@@ -177,7 +177,7 @@ int main(int argc, char *argv[])
         const bool print_sessions = !cfg.data_only;
         const params_t params = {
             .servers = cfg.servers,
-            .user = cfg.user,
+            .username = cfg.user,
             .password = cfg.password
         };
 

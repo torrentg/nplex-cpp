@@ -44,7 +44,7 @@ struct user_t
      * @return true  = authorized to perform all requested operations,
      *         false = not authorized for at least one of them.
      */
-    bool is_authorized(uint8_t mode, const char *key) const;
+    bool is_authorized(std::uint8_t mode, const char *key) const;
 };
 
 using const_user_ptr = std::shared_ptr<const user_t>;

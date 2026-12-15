@@ -33,7 +33,7 @@ class transaction_impl : public transaction, public loggable, public std::enable
         DELETE                                  //!< Remove a key-value.
     };
 
-    using entry_t = std::tuple<action_e, value_ptr>;
+    using entry_t = std::tuple<action_e, stored_value_ptr>;
     using items_t = std::map<key_t, entry_t, gto::cstring_compare>;
     using depends_t = std::set<std::string>;
 
@@ -49,14 +49,14 @@ class transaction_impl : public transaction, public loggable, public std::enable
     virtual bool is_dirty() const override { return m_dirty; }
     virtual state_e state() const override { return m_state; }
     virtual std::uint32_t type() const override { return m_type; }
-    virtual void set_type(std::uint32_t type) override { m_type = type; }
+    virtual void type(std::uint32_t val) override { m_type = val; }
     virtual rev_t rev() const override;
-    virtual rev_t rev_creation() const { return m_rev_creation; }
 
     // non-const methods
-    virtual value_ptr read(const char *key, bool add_dependency = false) override;
-    virtual void upsert(const char *key, const std::string_view &data) override;
-    virtual bool upsert_if_changed(const char *key, const std::string_view &data) override;
+    virtual stored_value_ptr read(const char *key, bool add_dependency = false) override;
+    virtual stored_value_ptr read_or(const char *key, std::string_view default_data, bool check = false) override;
+    virtual void upsert(const char *key, std::string_view data) override;
+    virtual bool upsert_if_changed(const char *key, std::string_view data) override;
     virtual bool remove(const key_t &key) override;
     virtual std::size_t remove(const char *pattern) override;
     virtual bool depends_on(const char *pattern) override;
@@ -67,6 +67,7 @@ class transaction_impl : public transaction, public loggable, public std::enable
     // used by messaging to serialize
     const items_t & items() const { return m_items; }
     const depends_t & depends() const { return m_depends; }
+    rev_t rev_creation() const { return m_rev_creation; }
 
     // used by client to update and submit/commit
     void update(const std::vector<change_t> &changes);
@@ -101,8 +102,8 @@ class transaction_impl : public transaction, public loggable, public std::enable
     void set_state(state_e state);
     void update_serializable(const std::vector<change_t> &changes);
     void update_default(const std::vector<change_t> &changes);
-    bool upsert_internal(const char *key, const std::string_view &data, bool force = true);
-    std::vector<std::pair<key_t, value_ptr>> for_each_internal(const char *pattern);
+    bool upsert_internal(const char *key, std::string_view data, bool force = true);
+    std::vector<std::pair<key_t, stored_value_ptr>> for_each_internal(const char *pattern);
 };
 
 using tx_impl_ptr = std::shared_ptr<transaction_impl>;

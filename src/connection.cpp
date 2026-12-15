@@ -138,7 +138,7 @@ static struct sockaddr_storage get_sockaddr(uv_loop_t *loop, const nplex::addr_t
     return ret;
 }
 
-static void cb_tcp_alloc(uv_handle_t *handle, size_t suggested_size, uv_buf_t *buf)
+static void cb_tcp_alloc(uv_handle_t *handle, std::size_t suggested_size, uv_buf_t *buf)
 {
     UNUSED(suggested_size);
 

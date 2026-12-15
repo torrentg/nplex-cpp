@@ -116,12 +116,12 @@ void basic_step_1(std::shared_ptr<transaction_test> &tx)
     CHECK(!tx->is_dirty());
 
     CHECK(tx->type() == 0);
-    tx->set_type(17);
+    tx->type(17);
     CHECK(tx->type() == 17);
 
     // read an existing key
     REQUIRE(tx->read("key1"));
-    CHECK(tx->read("key1")->data()[0] == 11);
+    CHECK(tx->read("key1")->value()[0] == 11);
     CHECK(tx->read("key1")->rev() == 1);
 
     // read a non-existing key
@@ -129,16 +129,16 @@ void basic_step_1(std::shared_ptr<transaction_test> &tx)
 
     // update a key
     REQUIRE(tx->read("key2"));
-    CHECK(tx->read("key2")->data()[0] == 21);
+    CHECK(tx->read("key2")->value()[0] == 21);
     CHECK(tx->read("key2")->rev() == 1);
     CHECK_NOTHROW(tx->upsert("key2", "x"));
-    CHECK(tx->read("key2")->data()[0] == 'x');
+    CHECK(tx->read("key2")->value()[0] == 'x');
     CHECK(tx->read("key2")->rev() == 0);
 
     // insert a key-value
     CHECK(!tx->read("key10"));
     CHECK_NOTHROW(tx->upsert("key10", "yy"));
-    CHECK(tx->read("key10")->data()[0] == 'y');
+    CHECK(tx->read("key10")->value()[0] == 'y');
     CHECK(tx->read("key10")->rev() == 0);
     CHECK(tx->upsert_if_changed("key10", "yy") == false);
 
@@ -180,12 +180,12 @@ TEST_CASE("transaction_test")
 
         // reading a read key whose value was updated externally
         REQUIRE(tx->read("key1"));
-        CHECK(tx->read("key1")->data()[0] == 13);
+        CHECK(tx->read("key1")->value()[0] == 13);
         CHECK(tx->read("key1")->rev() == 3);
 
         // reading a modified key whose value was updated externally
         REQUIRE(tx->read("key2"));
-        CHECK(tx->read("key2")->data()[0] == 'x');
+        CHECK(tx->read("key2")->value()[0] == 'x');
         CHECK(tx->read("key2")->rev() == 0);
 
         // reading a deleted key that was updated externally
@@ -193,17 +193,17 @@ TEST_CASE("transaction_test")
 
         // reading a non-read key not updated externally
         REQUIRE(tx->read("key4"));
-        CHECK(tx->read("key4")->data()[0] == 42);
+        CHECK(tx->read("key4")->value()[0] == 42);
         CHECK(tx->read("key4")->rev() == 2);
 
         // reading a non-read key updated externally
         REQUIRE(tx->read("key7"));
-        CHECK(tx->read("key7")->data()[0] == 73);
+        CHECK(tx->read("key7")->value()[0] == 73);
         CHECK(tx->read("key7")->rev() == 3);
 
         // reading a new key
         REQUIRE(tx->read("key99"));
-        CHECK(tx->read("key99")->data()[0] == 99);
+        CHECK(tx->read("key99")->value()[0] == 99);
         CHECK(tx->read("key99")->rev() == 3);
     }
 
@@ -232,12 +232,12 @@ TEST_CASE("transaction_test")
 
         // reading a read key whose value was updated externally
         REQUIRE(tx->read("key1"));
-        CHECK(tx->read("key1")->data()[0] == 11);
+        CHECK(tx->read("key1")->value()[0] == 11);
         CHECK(tx->read("key1")->rev() == 1);
 
         // reading a modified key whose value was updated externally
         REQUIRE(tx->read("key2"));
-        CHECK(tx->read("key2")->data()[0] == 'x');
+        CHECK(tx->read("key2")->value()[0] == 'x');
         CHECK(tx->read("key2")->rev() == 0);
 
         // reading a deleted key that was updated externally
@@ -245,12 +245,12 @@ TEST_CASE("transaction_test")
 
         // reading a non-read key not updated externally
         REQUIRE(tx->read("key4"));
-        CHECK(tx->read("key4")->data()[0] == 42);
+        CHECK(tx->read("key4")->value()[0] == 42);
         CHECK(tx->read("key4")->rev() == 2);
 
         // reading a non-read key updated externally
         REQUIRE(tx->read("key7"));
-        CHECK(tx->read("key7")->data()[0] == 73);
+        CHECK(tx->read("key7")->value()[0] == 73);
         CHECK(tx->read("key7")->rev() == 3);
 
         // reading a previously read non-existing key updated externally
@@ -282,12 +282,12 @@ TEST_CASE("transaction_test")
 
         // reading a read key whose value was updated externally
         REQUIRE(tx->read("key1"));
-        CHECK(tx->read("key1")->data()[0] == 11);
+        CHECK(tx->read("key1")->value()[0] == 11);
         CHECK(tx->read("key1")->rev() == 1);
 
         // reading a modified key whose value was updated externally
         REQUIRE(tx->read("key2"));
-        CHECK(tx->read("key2")->data()[0] == 'x');
+        CHECK(tx->read("key2")->value()[0] == 'x');
         CHECK(tx->read("key2")->rev() == 0);
 
         // reading a deleted key that was updated externally
@@ -295,12 +295,12 @@ TEST_CASE("transaction_test")
 
         // reading a non-read key not updated externally
         REQUIRE(tx->read("key4"));
-        CHECK(tx->read("key4")->data()[0] == 42);
+        CHECK(tx->read("key4")->value()[0] == 42);
         CHECK(tx->read("key4")->rev() == 2);
 
         // reading a non-read key updated externally
         REQUIRE(tx->read("key7"));
-        CHECK(tx->read("key7")->data()[0] == 72);
+        CHECK(tx->read("key7")->value()[0] == 72);
         CHECK(tx->read("key7")->rev() == 2);
 
         // reading a previously read non-existing key updated externally
@@ -340,7 +340,7 @@ TEST_CASE("transaction_for_each")
         std::size_t count = 0;
         bool success = true;
 
-        REQUIRE_NOTHROW(count = tx->for_each("*", [&keys, &pos, &success]([[maybe_unused]] const nplex::key_t &key, [[maybe_unused]] const value_t &value) {
+        REQUIRE_NOTHROW(count = tx->for_each("*", [&keys, &pos, &success]([[maybe_unused]] const nplex::key_t &key, [[maybe_unused]] const stored_value_t &value) {
             if (pos >= 6 || key != keys[pos++])
                 success = false;
             return true;
@@ -360,7 +360,7 @@ TEST_CASE("transaction_for_each")
         basic_step_1(tx);
 
         // removed key3 and added key10
-        REQUIRE_NOTHROW(count = tx->for_each("*", [&keys, &pos, &success]([[maybe_unused]] const nplex::key_t &key, [[maybe_unused]] const value_t &value) {
+        REQUIRE_NOTHROW(count = tx->for_each("*", [&keys, &pos, &success]([[maybe_unused]] const nplex::key_t &key, [[maybe_unused]] const stored_value_t &value) {
             if (pos >= 6 || key != keys[pos++])
                 success = false;
             return true;
@@ -380,7 +380,7 @@ TEST_CASE("transaction_for_each")
         basic_step_1(tx);
 
         // removed key3 and added key10
-        REQUIRE_NOTHROW(count = tx->for_each("key1*", [&keys, &pos, &success]([[maybe_unused]] const nplex::key_t &key, [[maybe_unused]] const value_t &value) {
+        REQUIRE_NOTHROW(count = tx->for_each("key1*", [&keys, &pos, &success]([[maybe_unused]] const nplex::key_t &key, [[maybe_unused]] const stored_value_t &value) {
             if (pos >= 2 || key != keys[pos++])
                 success = false;
             return true;
@@ -399,7 +399,7 @@ TEST_CASE("transaction_for_each")
 
         basic_step_1(tx);
 
-        REQUIRE_NOTHROW(count = tx->for_each("*4", [&keys, &pos, &success]([[maybe_unused]] const nplex::key_t &key, [[maybe_unused]] const value_t &value) {
+        REQUIRE_NOTHROW(count = tx->for_each("*4", [&keys, &pos, &success]([[maybe_unused]] const nplex::key_t &key, [[maybe_unused]] const stored_value_t &value) {
             if (pos >= 2 || key != keys[pos++])
                 success = false;
             return true;
@@ -413,7 +413,7 @@ TEST_CASE("transaction_for_each")
     {
         std::size_t count = 0;
 
-        REQUIRE_NOTHROW(count = tx->for_each("unknown*", []([[maybe_unused]] const nplex::key_t &key, [[maybe_unused]] const value_t &value) {
+        REQUIRE_NOTHROW(count = tx->for_each("unknown*", []([[maybe_unused]] const nplex::key_t &key, [[maybe_unused]] const stored_value_t &value) {
             return true;
         }));
 
@@ -423,7 +423,7 @@ TEST_CASE("transaction_for_each")
     SUBCASE("iterate_exceptions")
     {
         tx->set_state(transaction::state_e::ABORTED);
-        CHECK_THROWS_AS(tx->for_each("key1", []([[maybe_unused]] const nplex::key_t &key, [[maybe_unused]] const value_t &value) {
+        CHECK_THROWS_AS(tx->for_each("key1", []([[maybe_unused]] const nplex::key_t &key, [[maybe_unused]] const stored_value_t &value) {
                 return true;
             }), nplex_exception);
     }

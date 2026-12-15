@@ -21,52 +21,37 @@ nplex::rev_t nplex::store_t::rev() const
     return m_rev;
 }
 
-nplex::meta_ptr nplex::store_t::create_meta(const msgs::Update *updmsg)
+nplex::username_t nplex::store_t::get_unified_username(std::string_view username)
 {
-    gto::cstring user;
-    rev_t rev = updmsg->rev();
-    auto user_it = m_users.find(updmsg->username()->c_str());
+    auto it = m_usernames.find(username);
 
-    if (user_it == m_users.end())
+    if (it == m_usernames.end())
     {
-        user = updmsg->username()->c_str();
-        m_users.emplace(user, 1);
+        username_t unified_username{username};
+        m_usernames.emplace(unified_username);
+        return unified_username;
     }
     else
     {
-        user = user_it->first;
-        user_it->second++;
+        return *it;
     }
+}
 
+nplex::meta_ptr nplex::store_t::create_meta(const msgs::Update *updmsg)
+{
+    rev_t rev_ = updmsg->rev();
+    std::string_view username = updmsg->username()->c_str();
     millis_t timestamp = std::chrono::milliseconds{updmsg->timestamp()};
+    std::uint32_t tx_type = updmsg->tx_type();
 
-    return std::make_shared<meta_t>(meta_t{rev, user, timestamp, updmsg->tx_type(), 0});
+    return gto::make_counted<const meta_t>(
+                    meta_t{rev_, get_unified_username(username), timestamp, tx_type}
+                );
 }
 
-void nplex::store_t::release_meta(const meta_ptr &meta)
+nplex::change_t nplex::store_t::upsert_entry(const char *key, const stored_value_ptr &value)
 {
-    if (meta->nrefs > 0)
-        meta->nrefs--;
-
-    if (meta->nrefs == 0)
-    {
-        auto it = m_users.find(meta->user);
-
-        if (it != m_users.end())
-        {
-            if (it->second > 1)
-                it->second--;
-            else
-                m_users.erase(it);
-        }
-
-        m_metas.erase(meta->rev);
-    }
-}
-
-nplex::change_t nplex::store_t::upsert_entry(const char *key, const value_ptr &value)
-{
-    assert(value && value->m_meta);
+    assert(value && value->meta());
 
     if (!is_valid_key(key))
         throw nplex_exception("Trying to upsert an invalid key: {}", key);
@@ -81,8 +66,6 @@ nplex::change_t nplex::store_t::upsert_entry(const char *key, const value_ptr &v
         change.new_value = value;
         change.old_value = it->second;
 
-        release_meta(it->second->m_meta);
-
         it->second = value;
     }
     else
@@ -96,8 +79,6 @@ nplex::change_t nplex::store_t::upsert_entry(const char *key, const value_ptr &v
 
         m_data[ckey] = value;
     }
-
-    value->m_meta->nrefs++;
 
     return change;
 }
@@ -117,8 +98,6 @@ nplex::change_t nplex::store_t::delete_entry(const char *key)
     change.new_value = nullptr;
     change.old_value = it->second;
 
-    release_meta(it->second->m_meta);
-
     m_data.erase(it);
 
     return change;
@@ -130,8 +109,7 @@ void nplex::store_t::load(const msgs::Snapshot *snapshot)
 
     m_rev = 0;
     m_data.clear();
-    m_metas.clear();
-    m_users.clear();
+    m_usernames.clear();
 
     if (!snapshot)
         return;
@@ -193,7 +171,7 @@ std::pair<std::vector<change_t>, nplex::meta_ptr> nplex::store_t::update_interna
 
             auto key = keyval->key()->c_str();
             gto::cstring data = create_cstring(keyval->value());
-            auto value = std::make_shared<value_t>(data, meta);
+            auto value = gto::make_counted<const stored_value_t>(data, meta);
 
             auto change = upsert_entry(key, value);
 
@@ -217,9 +195,6 @@ std::pair<std::vector<change_t>, nplex::meta_ptr> nplex::store_t::update_interna
                 changes.push_back(change);
         }
     }
-
-    if (meta->nrefs)
-        m_metas[rev] = meta;
 
     return {changes, meta};
 }

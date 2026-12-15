@@ -497,7 +497,7 @@ void nplex::client_impl::on_connection_established(connection *con)
     con->send(
         create_login_request(
             ++m_correlation, 
-            m_params.user, 
+            m_params.username, 
             m_params.password
         )
     );
@@ -846,7 +846,7 @@ void nplex::client_impl::process_login_resp(connection *con, const nplex::msgs::
     }
 
     auto usr = std::make_shared<user_t>();
-    usr->name = m_params.user;
+    usr->name = m_params.username;
     usr->can_force = resp->can_force();
     usr->can_monitor = resp->can_monitor();
     usr->permissions.clear();
@@ -885,7 +885,7 @@ void nplex::client_impl::process_login_resp(connection *con, const nplex::msgs::
 
     if (resp->keepalive())
     {
-        auto timeout = static_cast<uint64_t>(resp->keepalive() * static_cast<double>(m_params.connection.timeout_factor));
+        auto timeout = static_cast<std::uint64_t>(resp->keepalive() * static_cast<double>(m_params.connection.timeout_factor));
         uv_timer_start(&m_timer_con_lost, ::cb_timer_connection_lost, timeout, timeout);
         log_trace("Started connection-lost timer with {} ms timeout", timeout);
     }
@@ -1271,7 +1271,7 @@ nplex::tx_ptr nplex::client_impl::create_tx(transaction::isolation_e isolation, 
 
     std::lock_guard<std::mutex> lock_transactions(m_mutex_transactions);
 
-    size_t num_txs = m_transactions.size();
+    std::size_t num_txs = m_transactions.size();
     if (num_txs >= m_params.max_active_txs)
         throw nplex_exception("too many concurrent transactions (max={})", m_params.max_active_txs);
 
