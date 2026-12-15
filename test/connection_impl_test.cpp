@@ -1,5 +1,6 @@
 #include <doctest.h>
-#include "messaging.hpp"
+#include "connection_impl.hpp"
+#include "serialization.hpp"
 
 using namespace std;
 using namespace nplex;

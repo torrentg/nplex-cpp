@@ -82,7 +82,7 @@ class stored_value_t
         const char* end = begin + m_value.size();
         auto result = std::from_chars(begin, end, value);
         if (result.ec != std::errc() || result.ptr != end)
-            throw std::invalid_argument("Invalid numeric conversion");
+            throw std::invalid_argument("invalid numeric conversion");
         return value;
     }
     template<typename T>

@@ -1,36 +1,18 @@
 #pragma once
 
 #include "addr.hpp"
+#include "params.hpp"
+#include <flatbuffers/flatbuffers.h>
 #include <memory>
 
 // Forward declarations
 struct uv_loop_s;
 typedef struct uv_loop_s uv_loop_t;
 
-// Forward declaration
-namespace flatbuffers {
-    class DetachedBuffer;
-}
-
 namespace nplex {
-
-// Forward declarations
-struct connection_params_t;
 
 /**
  * Class representing a network connection.
- * 
- * This class knows nothing about bussiness logic.
- * Deals with the event loop, messages, etc.
- * 
- * Main dutties are:
- * - Manage libuv resources
- * 
- * Callbacks to the client:
- * - client()->on_msg_received()
- * - client()->on_msg_delivered()
- * - client()->on_connection_established()
- * - client()->on_connection_closed()
  */
 class connection
 {

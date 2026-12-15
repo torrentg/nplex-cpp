@@ -10,17 +10,17 @@ static nplex::client_params_t convert_params(const nplex::params_t &params)
     nplex::client_params_t ret;
 
     if (params.username.empty())
-        throw nplex::nplex_exception("User not found");
+        throw nplex::nplex_exception("user not found");
 
     if (params.password.empty())
-        throw nplex::nplex_exception("Password not found");
+        throw nplex::nplex_exception("password not found");
 
     ret.username = params.username;
     ret.password = params.password;
     ret.max_active_txs = (params.max_active_txs == 0 ? UINT32_MAX : params.max_active_txs);
 
     if (params.servers.empty())
-        throw nplex::nplex_exception("Servers not found");
+        throw nplex::nplex_exception("servers not found");
 
     std::string addr;
     std::istringstream ss(params.servers);
@@ -32,10 +32,10 @@ static nplex::client_params_t convert_params(const nplex::params_t &params)
     }
 
     if (ret.servers.empty())
-        throw nplex::nplex_exception("No valid servers found");
+        throw nplex::nplex_exception("no valid servers found");
 
     if (params.timeout_factor <= 1.0)
-        throw nplex::nplex_exception("Timeout factor <= 1.0");
+        throw nplex::nplex_exception("timeout factor <= 1.0");
 
     ret.connection.timeout_factor = params.timeout_factor;
 

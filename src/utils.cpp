@@ -7,6 +7,7 @@
 #include <ctime>
 #include <arpa/inet.h>
 #include <nmmintrin.h>
+#include <stdexcept>
 
 const nplex::username_t nplex::stored_value_t::empty_username = "";
 
@@ -65,14 +66,14 @@ std::uint8_t nplex::parse_crud(std::string_view str)
     std::uint8_t crud = 0;
 
     if (str.size() != 4)
-        throw std::invalid_argument(fmt::format("Invalid crud ({})", str));
+        throw std::invalid_argument(fmt::format("invalid crud ({})", str));
 
     for (std::size_t i = 0; i < 4; i++)
     {
         char c = str[i];
 
         if (c != crud_str[i] && c != '-')
-            throw std::invalid_argument(fmt::format("Invalid crud ({})", str));
+            throw std::invalid_argument(fmt::format("invalid crud ({})", str));
 
         switch (c)
         {
@@ -87,7 +88,7 @@ std::uint8_t nplex::parse_crud(std::string_view str)
     return crud;
 }
 
-std::string nplex::to_iso8601(std::chrono::milliseconds ms_since_epoch)
+std::string nplex::to_iso8601(millis_t ms_since_epoch)
 {
     auto total_secs = ms_since_epoch.count() / 1000;
     auto millis     = ms_since_epoch.count() % 1000;
@@ -108,7 +109,7 @@ std::string nplex::to_iso8601(std::chrono::milliseconds ms_since_epoch)
  * License: MIT or zlib licensed
  */
 __attribute__((target("sse4.2,pclmul")))
-uint32_t nplex::crc32(const char* buf, std::size_t len, std::uint32_t crc0)
+std::uint32_t nplex::crc32(const char *buf, std::size_t len, std::uint32_t crc0)
 {
     if (buf == nullptr || len == 0)
         return crc0;
@@ -119,7 +120,7 @@ uint32_t nplex::crc32(const char* buf, std::size_t len, std::uint32_t crc0)
         crc0 = _mm_crc32_u8(crc0, static_cast<unsigned char>(*buf++));
 
     for (; len >= 8; buf += 8, len -= 8)
-        crc0 = _mm_crc32_u64(crc0, *(const std::uint64_t*)buf);
+        crc0 = static_cast<std::uint32_t>(_mm_crc32_u64(crc0, *reinterpret_cast<const std::uint64_t *>(buf)));
 
     for (; len; --len)
         crc0 = _mm_crc32_u8(crc0, static_cast<unsigned char>(*buf++));

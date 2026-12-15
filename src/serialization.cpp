@@ -1,9 +1,8 @@
 #include "nplex-cpp/exception.hpp"
-#include "messaging.hpp"
+#include "serialization.hpp"
 #include "transaction_impl.hpp"
 #include "buildinfo.hpp"
 #include "utils.hpp"
-#include "utf8.h"
 #include <cassert>
 
 using namespace nplex::msgs;
@@ -12,44 +11,6 @@ using namespace flatbuffers;
 // ==========================================================
 // nplex functions
 // ==========================================================
-
-nplex::outgoing_network_frame_t::outgoing_network_frame_t(DetachedBuffer &&msg) : content(std::move(msg))
-{
-    len = static_cast<std::uint32_t>(content.size());
-    len = htonl(len);
-
-    checksum = crc32(reinterpret_cast<const char *>(content.data()), content.size());
-    checksum = htonl(checksum);
-
-    buf[0] = uv_buf_t{.base = reinterpret_cast<char *>(&len), .len = 2 * sizeof(std::uint32_t)};
-    buf[1] = uv_buf_t{.base = reinterpret_cast<char *>(content.data()), .len = content.size()};
-}
-
-const nplex::msgs::Message * nplex::parse_network_frame(const char *ptr, std::size_t len)
-{
-    if (len <= 2 * sizeof(std::uint32_t))
-        return nullptr;
-
-    std::uint32_t content_len = ntohl_ptr(ptr);
-
-    if (len != (2 * sizeof(std::uint32_t) + content_len))
-        return nullptr;
-
-    std::uint32_t checksum = ntohl_ptr(ptr + sizeof(std::uint32_t));
-
-    ptr += 2 * sizeof(std::uint32_t);
-    len -= 2 * sizeof(std::uint32_t);
-
-    if (checksum != crc32(ptr, len))
-        return nullptr;
-
-    auto verifier = flatbuffers::Verifier(reinterpret_cast<const std::uint8_t *>(ptr), len);
-
-    if (!verifier.VerifyBuffer<Message>(nullptr))
-        return nullptr;
-
-    return flatbuffers::GetRoot<Message>(ptr);
-}
 
 flatbuffers::DetachedBuffer nplex::create_ping_request(std::size_t cid, const std::string &payload)
 {

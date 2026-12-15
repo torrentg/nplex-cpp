@@ -21,14 +21,14 @@ nplex::transaction_impl::transaction_impl(client_impl_ptr client, isolation_e is
         m_store = cli->store();
         m_user = cli->user();
     } else {
-        throw std::logic_error("Client is not available");
+        throw std::logic_error("client is not available");
     }
 
     if (!m_store)
-        throw std::logic_error("Store is not available");
+        throw std::logic_error("store is not available");
 
     if (!m_user)
-        throw std::logic_error("User is not available");
+        throw std::logic_error("user is not available");
 
     m_rev_creation = m_store->rev();
 
@@ -87,17 +87,17 @@ nplex::rev_t nplex::transaction_impl::rev() const
         case isolation_e::SERIALIZABLE:
             return m_rev_creation;
         default:
-            throw std::logic_error("Invalid isolation level");
+            throw std::logic_error("invalid isolation level");
     }
 }
 
 nplex::stored_value_ptr nplex::transaction_impl::read(const char *key, bool add_dependency)
 {
     if (!is_valid_key(key))
-        throw nplex_exception("Trying to read an invalid key: {}", key);
+        throw nplex_exception("trying to read an invalid key: {}", key);
 
     if (m_state != state_e::OPEN)
-        throw nplex_exception("Transaction is not open");
+        throw nplex_exception("transaction is not open");
 
     std::lock_guard<decltype(m_mutex_items)> lock_items(m_mutex_items);
 
@@ -169,10 +169,10 @@ bool nplex::transaction_impl::upsert_if_changed(const char *key, std::string_vie
 bool nplex::transaction_impl::upsert_internal(const char *key, std::string_view data, bool force)
 {
     if (!is_valid_key(key) || data.empty())
-        throw std::invalid_argument("Invalid key or invalid data");
+        throw std::invalid_argument("invalid key or invalid data");
 
     if (m_read_only)
-        throw nplex_exception("Transaction is read-only");
+        throw nplex_exception("transaction is read-only");
 
     auto value = gto::make_counted<const stored_value_t>(
         gto::cstring{data.data(), data.size()}, 
@@ -180,7 +180,7 @@ bool nplex::transaction_impl::upsert_internal(const char *key, std::string_view 
     );
 
     if (m_state != state_e::OPEN)
-        throw nplex_exception("Transaction is not open");
+        throw nplex_exception("transaction is not open");
 
     std::lock_guard<decltype(m_mutex_items)> lock_items(m_mutex_items);
 
@@ -245,13 +245,13 @@ bool nplex::transaction_impl::upsert_internal(const char *key, std::string_view 
 bool nplex::transaction_impl::remove(const key_t &key)
 {
     if (!is_valid_key(key))
-        throw std::invalid_argument("Invalid key");
+        throw std::invalid_argument("invalid key");
 
     if (m_read_only)
-        throw nplex_exception("Transaction is read-only");
+        throw nplex_exception("transaction is read-only");
 
     if (m_state != state_e::OPEN)
-        throw nplex_exception("Transaction is not open");
+        throw nplex_exception("transaction is not open");
 
     if (m_user && !m_user->is_authorized(CRUD_DELETE, key))
         throw nplex_exception("not authorized to delete key {}", key.view());
@@ -297,10 +297,10 @@ bool nplex::transaction_impl::remove(const key_t &key)
 std::size_t nplex::transaction_impl::remove(const char *pattern)
 {
     if (m_read_only)
-        throw nplex_exception("Transaction is read-only");
+        throw nplex_exception("transaction is read-only");
 
     if (m_state != state_e::OPEN)
-        throw nplex_exception("Transaction is not open");
+        throw nplex_exception("transaction is not open");
 
     std::lock_guard<decltype(m_mutex_items)> lock_items(m_mutex_items);
     std::lock_guard<decltype(m_store->m_mutex)> lock_store(m_store->m_mutex);
@@ -319,7 +319,7 @@ bool nplex::transaction_impl::depends_on(const char *pattern)
         return false;
 
     if (m_state != state_e::OPEN)
-        throw nplex_exception("Transaction is not open");
+        throw nplex_exception("transaction is not open");
 
     std::lock_guard<decltype(m_mutex_items)> lock_items(m_mutex_items);
 
@@ -335,7 +335,7 @@ std::size_t nplex::transaction_impl::for_each(const char *pattern, const callbac
         return 0;
 
     if (m_state != state_e::OPEN)
-        throw nplex_exception("Transaction is not open");
+        throw nplex_exception("transaction is not open");
 
     // We need to store the results in a vector because the callback can 
     // modify the transaction (eg. upsert or delete), and this can 
@@ -550,7 +550,7 @@ void nplex::transaction_impl::update_serializable(const std::vector<change_t> &c
 std::future<nplex::transaction::submit_e> nplex::transaction_impl::submit(bool force)
 {
     if (m_state != state_e::OPEN)
-        throw nplex_exception("Transaction is not open");
+        throw nplex_exception("transaction is not open");
 
     std::lock_guard<decltype(m_mutex_items)> lock_items(m_mutex_items);
     std::lock_guard<decltype(m_mutex_promise)> lock_promise(m_mutex_promise);
@@ -599,7 +599,7 @@ std::future<nplex::transaction::submit_e> nplex::transaction_impl::submit(bool f
         return m_promise.get_future();
     }
 
-    throw nplex_exception("Client is no longer available");
+    throw nplex_exception("client is no longer available");
 }
 
 void nplex::transaction_impl::set_submit_result(std::exception_ptr eptr)

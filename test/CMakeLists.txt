@@ -18,16 +18,17 @@ target_include_directories(
 target_sources(
     tests
     PRIVATE
-    ${CMAKE_CURRENT_LIST_DIR}/messaging_test.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/transaction_test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/addr_test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/connection_impl_test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/exception_test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/main.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/match_test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/schema_test.hpp
     ${CMAKE_CURRENT_LIST_DIR}/schema_test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/serialization_test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/store_test.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/match_test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/transaction_test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/utils_test.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/addr_test.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/main.cpp
 )
 
 set_source_files_properties(

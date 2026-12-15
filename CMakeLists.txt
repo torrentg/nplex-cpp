@@ -248,16 +248,18 @@ target_sources(
     ${CMAKE_CURRENT_LIST_DIR}/src/client.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/connection.hpp
     ${CMAKE_CURRENT_LIST_DIR}/src/connection.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/connection_impl.hpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/connection_impl.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/json.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/json.hpp
     ${CMAKE_CURRENT_LIST_DIR}/src/loggable.hpp
-    ${CMAKE_CURRENT_LIST_DIR}/src/messaging.hpp
-    ${CMAKE_CURRENT_LIST_DIR}/src/messaging.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/params.hpp
     ${CMAKE_CURRENT_LIST_DIR}/src/schema1.fbs
     ${CMAKE_CURRENT_LIST_DIR}/src/schema2.fbs
     ${CMAKE_CURRENT_LIST_DIR}/src/schema3.fbs
     ${CMAKE_CURRENT_LIST_DIR}/src/schema.hpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/serialization.hpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/serialization.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/store.hpp
     ${CMAKE_CURRENT_LIST_DIR}/src/store.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/transaction_impl.hpp

@@ -1,5 +1,5 @@
 #include "client_impl.hpp"
-#include "messaging.hpp"
+#include "serialization.hpp"
 #include "utils.hpp"
 #include "store.hpp"
 #include "user.hpp"
@@ -853,10 +853,8 @@ void nplex::client_impl::process_login_resp(connection *con, const nplex::msgs::
 
     if (resp->permissions())
     {
-        for (flatbuffers::uoffset_t i = 0; i < resp->permissions()->size(); i++) {
-            auto acl = resp->permissions()->Get(i);
+        for (auto acl : *resp->permissions())
             usr->permissions.push_back({acl->mode(), acl->pattern()->str()});
-        }
     }
 
     if (usr->permissions.empty()) {

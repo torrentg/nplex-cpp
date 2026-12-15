@@ -54,7 +54,7 @@ nplex::change_t nplex::store_t::upsert_entry(const char *key, const stored_value
     assert(value && value->meta());
 
     if (!is_valid_key(key))
-        throw nplex_exception("Trying to upsert an invalid key: {}", key);
+        throw nplex_exception("trying to upsert an invalid key: {}", key);
 
     change_t change = {change_t::action_e::UPDATE, nullptr, nullptr, nullptr};
     auto it = m_data.find(key);
@@ -86,7 +86,7 @@ nplex::change_t nplex::store_t::upsert_entry(const char *key, const stored_value
 nplex::change_t nplex::store_t::delete_entry(const char *key)
 {
     if (!is_valid_key(key))
-        throw nplex_exception("Trying to delete an invalid key: {}", key);
+        throw nplex_exception("trying to delete an invalid key: {}", key);
 
     change_t change = {change_t::action_e::DELETE, nullptr, nullptr, nullptr};
     auto it = m_data.find(key);
@@ -118,14 +118,12 @@ void nplex::store_t::load(const msgs::Snapshot *snapshot)
 
     if (updates)
     {
-        for (flatbuffers::uoffset_t i = 0; i < updates->size(); i++)
+        for (auto upd : *updates)
         {
-            auto updmsg = updates->Get(i);
+            if (!upd || upd->rev() > snapshot->rev())
+                throw nplex_exception("snapshot at r{} contains entries at r{}", snapshot->rev(), m_rev);
 
-            if (!updmsg || updmsg->rev() > snapshot->rev())
-                throw nplex_exception("Snapshot at r{} contains entries at r{}", snapshot->rev(), m_rev);
-
-            update_internal(updmsg);
+            update_internal(upd);
         }
     }
 
@@ -154,7 +152,7 @@ std::pair<std::vector<change_t>, nplex::meta_ptr> nplex::store_t::update_interna
     rev_t rev = updmsg->rev();
 
     if (rev <= m_rev)
-        throw nplex_exception("Received an update to r{} when store is at r{}", rev, m_rev);
+        throw nplex_exception("received an update to r{} when store is at r{}", rev, m_rev);
 
     auto meta = create_meta(updmsg);
 
@@ -162,12 +160,10 @@ std::pair<std::vector<change_t>, nplex::meta_ptr> nplex::store_t::update_interna
 
     if (upserts)
     {
-        for (flatbuffers::uoffset_t i = 0; i < upserts->size(); i++)
+        for (auto keyval : *upserts)
         {
-            auto keyval = upserts->Get(i);
-
             if (!keyval || !keyval->key() || !keyval->value())
-                throw nplex_exception("Malformed update message at r{}", rev);
+                throw nplex_exception("malformed update message at r{}", rev);
 
             auto key = keyval->key()->c_str();
             gto::cstring data = create_cstring(keyval->value());
@@ -182,12 +178,10 @@ std::pair<std::vector<change_t>, nplex::meta_ptr> nplex::store_t::update_interna
 
     if (deletes)
     {
-        for (flatbuffers::uoffset_t i = 0; i < deletes->size(); i++)
+        for (auto key : *deletes)
         {
-            auto key = deletes->Get(i);
-
             if (!key || !key->c_str())
-                throw nplex_exception("Malformed update message at r{}", rev);
+                throw nplex_exception("malformed update message at r{}", rev);
 
             auto change = delete_entry(key->c_str());
 
