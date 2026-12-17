@@ -141,7 +141,7 @@ nplex::client_impl::client_impl(const client_params_t &params) :
 
     m_user = nullptr;
     m_store = std::make_shared<store_t>();
-    m_manager = std::make_shared<manager>();
+    m_connection_policy = std::make_shared<connection_policy>();
 
     // Initialize the event loop
     if ((rc = uv_loop_init(&m_loop)) != 0)
@@ -190,21 +190,30 @@ nplex::client & nplex::client_impl::set_logger(const logger_ptr &log)
     return *this;
 }
 
-nplex::client & nplex::client_impl::set_reactor(const std::shared_ptr<reactor> &rct)
+nplex::client & nplex::client_impl::set_data_listener(const std::shared_ptr<data_listener> &listener)
 {
     if (is_running())
-        throw nplex_exception("cannot set reactor while running");
+        throw nplex_exception("cannot set the data listener while running");
 
-    m_reactor = rct;
+    m_data_listener = listener;
     return *this;
 }
 
-nplex::client & nplex::client_impl::set_manager(const std::shared_ptr<manager> &mngr)
+nplex::client & nplex::client_impl::set_session_listener(const std::shared_ptr<session_listener> &listener)
 {
     if (is_running())
-        throw nplex_exception("cannot set manager while running");
+        throw nplex_exception("cannot set the session listener while running");
 
-    m_manager = (mngr ? mngr : std::make_shared<manager>());
+    m_session_listener = listener;
+    return *this;
+}
+
+nplex::client & nplex::client_impl::set_connection_policy(const std::shared_ptr<connection_policy> &policy)
+{
+    if (is_running())
+        throw nplex_exception("cannot set the connection policy while running");
+
+    m_connection_policy = (policy ? policy : std::make_shared<connection_policy>());
 
     return *this;
 }
@@ -547,7 +556,7 @@ void nplex::client_impl::on_connection_closed(connection *con)
         std::int32_t wait_time = -1;
 
         try {
-            wait_time = m_manager->on_connection_failed(*this);
+            wait_time = m_connection_policy->on_connection_failed(*this);
         } catch (const std::exception &e) {
             log_error("Exception in on_connection_failed callback: {}", e.what());
             wait_time = -1;
@@ -558,7 +567,7 @@ void nplex::client_impl::on_connection_closed(connection *con)
 
         // Case: do not reconnect
         if (wait_time < 0) {
-            abort("Client closed by manager");
+            abort("Client closed by connection policy");
             return;
         }
 
@@ -590,7 +599,7 @@ void nplex::client_impl::on_connection_closed(connection *con)
     bool retry = false;
 
     try {
-        retry = m_manager->on_connection_lost(*this, con->addr().str());
+        retry = m_connection_policy->on_connection_lost(*this, con->addr().str());
     } catch (const std::exception &e) {
         log_error("Exception in on_connection_lost callback: {}", e.what());
         retry = false;
@@ -604,7 +613,7 @@ void nplex::client_impl::on_connection_closed(connection *con)
         return;
     }
 
-    abort("Client closed by manager");
+    abort("Client closed by connection policy");
 }
 
 void nplex::client_impl::on_connection_lost()
@@ -872,7 +881,7 @@ void nplex::client_impl::process_login_resp(connection *con, const nplex::msgs::
     log_debug("User info: can-force = {}, can-monitor = {}, permissions = [{}]", m_user.load()->can_force, m_user.load()->can_monitor, fmt::join(m_user.load()->permissions, ", "));
 
     try {
-        m_manager->on_connection_established(*this, m_con->addr().str());
+        m_connection_policy->on_connection_established(*this, m_con->addr().str());
     } catch (const std::exception &e) {
         log_error("Exception in on_connection_established callback: {}", e.what());
         abort("Manager threw an exception");
@@ -956,19 +965,19 @@ void nplex::client_impl::process_snapshot_resp(const nplex::msgs::SnapshotRespon
     if (resp->snapshot())
         m_store->load(resp->snapshot());
 
-    if (m_reactor)
+    if (m_data_listener)
     {
         try {
-            m_reactor->on_initial_data(*this);
+            m_data_listener->on_snapshot(*this);
         } catch (const std::exception &e) {
-            log_error("Error in reactor on_initial_data: {}", e.what());
+            log_error("Error in on_snapshot: {}", e.what());
             m_con->disconnect(ERR_CLOSED_BY_LOCAL);
-            abort("Error in on_initial_data");
+            abort("Error in on_snapshot");
             return;
         } catch (...) {
-            log_error("Error in reactor on_initial_data");
+            log_error("Error in on_snapshot");
             m_con->disconnect(ERR_CLOSED_BY_LOCAL);
-            abort("Error in on_initial_data");
+            abort("Error in on_snapshot");
             return;
         }
     }
@@ -1080,14 +1089,14 @@ void nplex::client_impl::process_sessions_resp(const nplex::msgs::SessionsRespon
     m_sessions_cid = (req->enable_stream ? req->cid : 0);
     req->promise.set_value(sessions);
 
-    if (m_reactor)
+    if (m_session_listener)
     {
         try {
-            m_reactor->on_initial_sessions(*this, sessions);
+            m_session_listener->on_session_list(*this, sessions);
         } catch (const std::exception &e) {
-            log_error("Error in reactor on_initial_sessions: {}", e.what());
+            log_error("Error in on_session_list: {}", e.what());
         } catch (...) {
-            log_error("Unknown error in reactor on_initial_sessions");
+            log_error("Unknown error in on_session_list");
         }
     }
 }
@@ -1134,15 +1143,15 @@ void nplex::client_impl::process_sessions_push(const nplex::msgs::SessionsPush *
         return;
     }
 
-    if (m_reactor)
+    if (m_session_listener)
     {
         try {
             auto session = to_session_t(resp->session());
-            m_reactor->on_event_session(*this, session);
+            m_session_listener->on_session_update(*this, session);
         } catch (const std::exception &e) {
-            log_error("Error in reactor on_event_session: {}", e.what());
+            log_error("Error in on_session_update: {}", e.what());
         } catch (...) {
-            log_error("Unknown error in reactor on_event_session");
+            log_error("Unknown error in on_session_update");
         }
     }
 }
@@ -1213,22 +1222,22 @@ void nplex::client_impl::process_update(const nplex::msgs::Update *upd)
         log_debug("Tx committed in {} usec", std::chrono::duration_cast<usec>(clock::now() - req->t0).count());
     }
 
-    // Update business objects and trigger actions through the reactor
-    if (m_reactor)
+    // Update business objects and trigger user actions
+    if (m_data_listener)
     {
         auto t0 = clock::now();
 
         try {
-            m_reactor->on_event_data(*this, meta, changes);
+            m_data_listener->on_update(*this, meta, changes);
         } catch (const std::exception &e) {
-            log_error("Error in reactor on_event_data: {}", e.what());
+            log_error("Error in on_update: {}", e.what());
         } catch (...) {
-            log_error("Unknown error in reactor on_event_data");
+            log_error("Unknown error in on_update");
         }
 
         auto duration = std::chrono::duration_cast<millis_t>(clock::now() - t0);
         if (duration > millis_t{MAX_MILLIS_IN_REACTOR})
-            log_warn("on_event_data(r{}) too slow ({} usec)", upd->rev(), duration.count());
+            log_warn("on_update(r{}) too slow ({} usec)", meta->rev, duration.count());
     }
 }
 

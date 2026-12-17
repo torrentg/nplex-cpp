@@ -35,7 +35,7 @@ static void print_database_content(const nplex::client_ptr &cli)
 
     tx->for_each([&counter](const nplex::key_t &key, const nplex::stored_value_t &value) {
         std::cout << ++counter << ". ";
-        std::cout << key << " = " << value.value() << std::endl;
+        std::cout << key << " = " << value.as_string() << std::endl;
         std::cout << "  rev: " << value.rev() << std::endl;
         std::cout << "  timestamp: " << to_iso8601(value.timestamp()) << std::endl;
         std::cout << "  user: " << value.username() << std::endl;

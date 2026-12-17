@@ -178,13 +178,13 @@ static void test_rc_read_sees_commits(const client_ptr &cli)
     external_upsert(cli, "test/x", "1");
 
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "1");
+    CHECK(val != nullptr && val->as_string() == "1");
 
     // external commit: update test/x=2
     external_upsert(cli, "test/x", "2");
 
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "2");
+    CHECK(val != nullptr && val->as_string() == "2");
 
     tx1->discard();
     TEST_FINISH();
@@ -203,7 +203,7 @@ static void test_rc_own_writes_visible(const client_ptr &cli)
     external_upsert(cli, "test/x", "3");
 
     auto val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "99");
+    CHECK(val != nullptr && val->as_string() == "99");
 
     tx1->discard();
     TEST_FINISH();
@@ -218,7 +218,7 @@ static void test_rc_read_after_external_delete(const client_ptr &cli)
 
     auto tx1 = cli->create_tx(transaction::isolation_e::READ_COMMITTED, true);
     auto val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "10");
+    CHECK(val != nullptr && val->as_string() == "10");
 
     external_remove(cli, "test/x");
 
@@ -237,7 +237,7 @@ static void test_rc_read_or_default(const client_ptr &cli)
     auto tx1 = cli->create_tx(transaction::isolation_e::READ_COMMITTED, true);
 
     auto val = tx1->read_or("test/missing", "default_val");
-    CHECK(val != nullptr && val->value() == "default_val");
+    CHECK(val != nullptr && val->as_string() == "default_val");
 
     tx1->discard();
     TEST_FINISH();
@@ -257,12 +257,12 @@ static void test_rc_full_scenario(const client_ptr &cli)
     // tx0 inserts test/x=1
     external_upsert(cli, "test/x", "1");
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "1");
+    CHECK(val != nullptr && val->as_string() == "1");
 
     // tx0 updates test/x=2
     external_upsert(cli, "test/x", "2");
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "2");
+    CHECK(val != nullptr && val->as_string() == "2");
 
     // tx1 upserts test/x=99
     tx1->upsert("test/x", "99");
@@ -272,7 +272,7 @@ static void test_rc_full_scenario(const client_ptr &cli)
 
     // tx1 reads test/x -> should see own write (99)
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "99");
+    CHECK(val != nullptr && val->as_string() == "99");
 
     // tx1 delete test/x
     tx1->remove("test/x");
@@ -302,13 +302,13 @@ static void test_rr_repeatable_reads(const client_ptr &cli)
     auto tx1 = cli->create_tx(transaction::isolation_e::REPEATABLE_READ, true);
 
     auto val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "1");
+    CHECK(val != nullptr && val->as_string() == "1");
 
     // external commit: update test/x=2
     external_upsert(cli, "test/x", "2");
 
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "1");
+    CHECK(val != nullptr && val->as_string() == "1");
 
     tx1->discard();
     TEST_FINISH();
@@ -325,13 +325,13 @@ static void test_rr_new_key_reads_latest(const client_ptr &cli)
     external_upsert(cli, "test/y", "10");
 
     auto val = tx1->read("test/y");
-    CHECK(val != nullptr && val->value() == "10");
+    CHECK(val != nullptr && val->as_string() == "10");
 
     // external update of test/y
     external_upsert(cli, "test/y", "20");
 
     val = tx1->read("test/y");
-    CHECK(val != nullptr && val->value() == "10");
+    CHECK(val != nullptr && val->as_string() == "10");
 
     tx1->discard();
     TEST_FINISH();
@@ -347,12 +347,12 @@ static void test_rr_read_after_external_delete(const client_ptr &cli)
     auto tx1 = cli->create_tx(transaction::isolation_e::REPEATABLE_READ, true);
 
     auto val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "5");
+    CHECK(val != nullptr && val->as_string() == "5");
 
     external_remove(cli, "test/x");
 
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "5");
+    CHECK(val != nullptr && val->as_string() == "5");
 
     tx1->discard();
     TEST_FINISH();
@@ -368,17 +368,17 @@ static void test_rr_own_writes(const client_ptr &cli)
     auto tx1 = cli->create_tx(transaction::isolation_e::REPEATABLE_READ, false);
 
     auto val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "1");
+    CHECK(val != nullptr && val->as_string() == "1");
 
     tx1->upsert("test/x", "50");
 
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "50");
+    CHECK(val != nullptr && val->as_string() == "50");
 
     external_upsert(cli, "test/x", "2");
 
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "50");
+    CHECK(val != nullptr && val->as_string() == "50");
 
     tx1->discard();
     TEST_FINISH();
@@ -408,13 +408,13 @@ static void test_rr_full_scenario(const client_ptr &cli)
     tx1 = cli->create_tx(transaction::isolation_e::REPEATABLE_READ, false);
 
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "1");
+    CHECK(val != nullptr && val->as_string() == "1");
 
     // tx0 updates test/x=2
     external_upsert(cli, "test/x", "2");
 
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "1");
+    CHECK(val != nullptr && val->as_string() == "1");
 
     // tx1 upserts test/x=99
     tx1->upsert("test/x", "99");
@@ -423,7 +423,7 @@ static void test_rr_full_scenario(const client_ptr &cli)
     external_upsert(cli, "test/x", "3");
 
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "99");
+    CHECK(val != nullptr && val->as_string() == "99");
 
     tx1->discard();
     TEST_FINISH();
@@ -457,8 +457,8 @@ static void test_ser_snapshot_read(const client_ptr &cli)
     auto val_x = tx1->read("test/x");
     auto val_y = tx1->read("test/y");
     auto val_z = tx1->read("test/z");
-    CHECK(val_x != nullptr && val_x->value() == "1");
-    CHECK(val_y != nullptr && val_y->value() == "2");
+    CHECK(val_x != nullptr && val_x->as_string() == "1");
+    CHECK(val_y != nullptr && val_y->as_string() == "2");
     CHECK(val_z == nullptr);
 
     CHECK(tx1->is_dirty() == true);   // they have been read
@@ -506,8 +506,8 @@ static void test_ser_delete_not_visible(const client_ptr &cli)
 
     auto val_x = tx1->read("test/x");
     auto val_y = tx1->read("test/y");
-    CHECK(val_x != nullptr && val_x->value() == "alive1");
-    CHECK(val_y != nullptr && val_y->value() == "alive2");
+    CHECK(val_x != nullptr && val_x->as_string() == "alive1");
+    CHECK(val_y != nullptr && val_y->as_string() == "alive2");
 
     tx1->discard();
     TEST_FINISH();
@@ -523,14 +523,14 @@ static void test_ser_own_writes(const client_ptr &cli)
     auto tx1 = cli->create_tx(transaction::isolation_e::SERIALIZABLE, false);
 
     auto val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "1");
+    CHECK(val != nullptr && val->as_string() == "1");
 
     tx1->upsert("test/x", "42");
 
     external_upsert(cli, "test/x", "999");
 
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "42");
+    CHECK(val != nullptr && val->as_string() == "42");
 
     tx1->discard();
     TEST_FINISH();
@@ -560,7 +560,7 @@ static void test_ser_full_scenario(const client_ptr &cli)
     external_upsert(cli, "test/x", "3");
 
     val = tx1->read("test/x");
-    CHECK(val != nullptr && val->value() == "99");
+    CHECK(val != nullptr && val->as_string() == "99");
 
     tx1->discard();
     TEST_FINISH();

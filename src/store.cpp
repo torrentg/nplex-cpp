@@ -51,7 +51,7 @@ nplex::meta_ptr nplex::store_t::create_meta(const msgs::Update *updmsg)
 
 nplex::change_t nplex::store_t::upsert_entry(const char *key, const stored_value_ptr &value)
 {
-    assert(value && value->meta());
+    assert(value);
 
     if (!is_valid_key(key))
         throw nplex_exception("trying to upsert an invalid key: {}", key);

@@ -200,7 +200,7 @@ bool nplex::transaction_impl::upsert_internal(const char *key, std::string_view 
         if (!force && 
             std::get<action_e>(it_tx->second) != action_e::DELETE && 
             std::get<stored_value_ptr>(it_tx->second) &&
-            std::get<stored_value_ptr>(it_tx->second)->value() == value->value())
+            std::get<stored_value_ptr>(it_tx->second)->view() == value->view())
             return false;
 
         // Case: distinct value (or force mode)
@@ -228,7 +228,7 @@ bool nplex::transaction_impl::upsert_internal(const char *key, std::string_view 
         throw nplex_exception("not authorized to update key {}", key);
 
     // Case: key exists in database AND has the same value
-    if (!force && it_store->second->value() == value->value())
+    if (!force && it_store->second->view() == value->view())
     {
         if (m_isolation_level == transaction::isolation_e::REPEATABLE_READ)
             m_items.emplace(it_store->first, std::make_tuple(action_e::READ, it_store->second));

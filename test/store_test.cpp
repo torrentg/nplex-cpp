@@ -48,22 +48,22 @@ TEST_CASE("store_load")
     auto data_it = store.m_data.find("key1");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 42);
-    CHECK(data_it->second->value() == gto::cstring{"a"});
+    CHECK(data_it->second->view() == "a");
 
     data_it = store.m_data.find("key2");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 42);
-    CHECK(data_it->second->value() == gto::cstring{"b"});
+    CHECK(data_it->second->view() == "b");
 
     data_it = store.m_data.find("key5");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 546);
-    CHECK(data_it->second->value() == gto::cstring{"e"});
+    CHECK(data_it->second->view() == "e");
 
     data_it = store.m_data.find("key6");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 546);
-    CHECK(data_it->second->value() == gto::cstring{"f"});
+    CHECK(data_it->second->view() == "f");
 }
 
 TEST_CASE("store_load_empty")
@@ -224,17 +224,17 @@ TEST_CASE("store_update")
     CHECK(changes[0].action == change_t::action_e::UPDATE);
     CHECK(changes[0].key == "key2");
     CHECK(changes[0].old_value->rev() == 42);
-    CHECK(changes[0].old_value->value() == gto::cstring("b"));
+    CHECK(changes[0].old_value->view() == "b");
     CHECK(changes[0].new_value->rev() == 1032);
-    CHECK(changes[0].new_value->value() == gto::cstring("x"));
+    CHECK(changes[0].new_value->view() == "x");
     CHECK(changes[1].action == change_t::action_e::CREATE);
     CHECK(changes[1].key == "key4");
     CHECK(changes[1].new_value->rev() == 1032);
-    CHECK(changes[1].new_value->value() == gto::cstring("y"));
+    CHECK(changes[1].new_value->view() == "y");
     CHECK(changes[2].action == change_t::action_e::DELETE);
     CHECK(changes[2].key == "key1");
     CHECK(changes[2].old_value->rev() == 42);
-    CHECK(changes[2].old_value->value() == gto::cstring("a"));
+    CHECK(changes[2].old_value->view() == "a");
 
     // content = {key2, key3, key4}
     CHECK(store.m_rev == 1032);
@@ -247,17 +247,17 @@ TEST_CASE("store_update")
     data_it = store.m_data.find("key2");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 1032);
-    CHECK(data_it->second->value() == gto::cstring("x"));
+    CHECK(data_it->second->view() == "x");
 
     data_it = store.m_data.find("key3");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 42);
-    CHECK(data_it->second->value() == gto::cstring("c"));
+    CHECK(data_it->second->view() == "c");
 
     data_it = store.m_data.find("key4");
     REQUIRE(data_it != store.m_data.end());
     CHECK(data_it->second->rev() == 1032);
-    CHECK(data_it->second->value() == gto::cstring("y"));
+    CHECK(data_it->second->view() == "y");
 
     auto update2 = make_update(1033, "ljohnson", 1234567892, 14,
         {}, // no upserts
@@ -275,7 +275,7 @@ TEST_CASE("store_update")
     CHECK(changes[0].action == change_t::action_e::DELETE);
     CHECK(changes[0].key == "key3");
     CHECK(changes[0].old_value->rev() == 42);
-    CHECK(changes[0].old_value->value() == gto::cstring("c"));
+    CHECK(changes[0].old_value->view() == "c");
 
     // content = {key2, key4}
     CHECK(store.m_rev == 1033);
@@ -329,7 +329,7 @@ TEST_CASE("store_update_empty_value")
     CHECK(changes[0].action == change_t::action_e::CREATE);
     CHECK(changes[0].key == "key1");
     CHECK(changes[0].new_value->rev() == 546);
-    CHECK(changes[0].new_value->value() == gto::cstring{});
+    CHECK(changes[0].new_value->view() == "");
 }
 
 TEST_CASE("store_update_error_prev_rev")

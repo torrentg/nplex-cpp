@@ -106,14 +106,14 @@ static bool parse_args(int argc, char *argv[], config_t &cfg)
     return true;
 }
 
-class watcher_reactor final : public reactor
+class watcher_reactor final : public data_listener, public session_listener
 {
   public:
 
     watcher_reactor(bool print_data, bool print_sessions)
             : m_print_data(print_data), m_print_sessions(print_sessions) {}
 
-    void on_initial_data(client &cli) override
+    void on_snapshot(client &cli) override
     {
         if (!m_print_data)
             return;
@@ -128,7 +128,7 @@ class watcher_reactor final : public reactor
         std::cout.flush();
     }
 
-    void on_event_data(client &, const meta_ptr &meta, const std::vector<change_t> &changes) override
+    void on_update(client &, const meta_ptr &meta, const std::vector<change_t> &changes) override
     {
         if (!m_print_data)
             return;
@@ -137,7 +137,7 @@ class watcher_reactor final : public reactor
         std::cout.flush();
     }
 
-    void on_initial_sessions(client &, const std::vector<session_t> &sessions) override
+    void on_session_list(client &, const std::vector<session_t> &sessions) override
     {
         if (!m_print_sessions)
             return;
@@ -148,7 +148,7 @@ class watcher_reactor final : public reactor
         std::cout.flush();
     }
 
-    void on_event_session(client &, const session_t &session) override
+    void on_session_update(client &, const session_t &session) override
     {
         if (!m_print_sessions)
             return;
@@ -187,7 +187,8 @@ int main(int argc, char *argv[])
         g_client = client::create(params);
 
         auto reactor = std::make_shared<watcher_reactor>(print_data, print_sessions);
-        g_client->set_reactor(reactor);
+        g_client->set_data_listener(reactor);
+        g_client->set_session_listener(reactor);
 
         std::jthread worker([](std::stop_token st) {
             g_client->run(st);

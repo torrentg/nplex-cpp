@@ -92,29 +92,31 @@ class logger
 };
 
 /**
- * Nplex lifecycle manager interface.
+ * Nplex connection policy interface.
  * 
- * This interface provides callback methods to handle the Nplex lifecycle events.
- * 
+ * This interface provides callback methods that determine how the
+ * client reacts to connection-related events.
+ *
  * Extending this interface allows you to:
- *   - Manage actions when the server is not available (ex: retry after 30 sec).
- *   - Handle connection lost events.
- * 
- * By default, the Nplex client will:
- *   - Close if the server is not available.
- *   - Close if the connection is lost.
- * 
+ *   - Define the behavior when the server is unavailable
+ *     (e.g. retry after 30 seconds).
+ *   - Define the behavior when an established connection is lost.
+ *
+ * By default, the client will:
+ *   - Terminate if the server is unavailable.
+ *   - Terminate if the connection is lost.
+ *
  * Important notes:
- *   - All these methods are executed in the event loop thread.
- *   - Avoid using long-running tasks or blocking functions.
- *   - Exceptions thrown in these methods will terminate the client.
+ *   - All methods are executed on the event loop thread.
+ *   - Avoid long-running operations and blocking functions.
+ *   - Exceptions thrown from these methods will terminate the client.
  */
-class manager
+class connection_policy
 {
   public:
 
-    manager() = default;
-    virtual ~manager() = default;
+    connection_policy() = default;
+    virtual ~connection_policy() = default;
 
     /**
      * Callback invoked when a connection to server is established.
@@ -127,10 +129,10 @@ class manager
      * If an exception is thrown, the client will terminate.
      * 
      * @param[in] cli Nplex instance.
-     * @param[in] srv Server identifier (host:port).
+     * @param[in] server Server identifier (host:port).
      */
     virtual void on_connection_established([[maybe_unused]] client &cli, 
-                                           [[maybe_unused]] const std::string &srv) {}
+                                           [[maybe_unused]] const std::string &server) {}
 
     /**
      * Callback invoked when an established connection to server is lost.
@@ -141,13 +143,13 @@ class manager
      * If an exception is thrown, the client will terminate.
      * 
      * @param[in] cli Nplex instance.
-     * @param[in] srv Server identifier (host:port). 
+     * @param[in] server Server identifier (host:port). 
      * 
      * @return true = try to reconnect,
      *         false = close nplex. 
      */
     virtual bool on_connection_lost([[maybe_unused]] client &cli, 
-                                    [[maybe_unused]] const std::string &srv) {
+                                    [[maybe_unused]] const std::string &server) {
         return false;
     }
 
@@ -171,30 +173,28 @@ class manager
 };
 
 /**
- * Nplex reactor interface.
+ * Nplex data listener interface.
  * 
  * This interface provides callback methods to handle the Nplex data events.
  * 
  * Extending this interface allows you to:
  *   - Handle initial data loading.
  *   - Handle each new update.
- *   - Handle initial sessions list.
- *   - Handle each new or closed session event.
  * 
  * Important notes:
  *   - All these methods are executed in the event loop thread.
  *   - Avoid using long-running tasks or blocking functions.
  *   - Exceptions thrown in these methods will terminate the client.
  */
-class reactor
+class data_listener
 {
   public:
 
-    reactor() = default;
-    virtual ~reactor() = default;
+    data_listener() = default;
+    virtual ~data_listener() = default;
 
     /**
-     * Callback invoked when the initial snapshot is received from the server.
+     * Callback invoked when the initial snapshot has been fully applied.
      * 
      * When this method is called, the local database was just populated with the 
      * snapshot content. The user can now read the database content using a transaction 
@@ -207,10 +207,10 @@ class reactor
      * 
      * @param[in] cli Nplex instance.
      */
-    virtual void on_initial_data([[maybe_unused]] client &cli) {}
+    virtual void on_snapshot([[maybe_unused]] client &cli) {}
 
     /**
-     * Callback invoked when an update is received from the server.
+     * Callback invoked when a new update has been fully applied to the local database.
      * 
      * When this method is called, changes were already applied to the local database.
      * You can use this method to update your business objects or trigger actions.
@@ -222,26 +222,47 @@ class reactor
      * @param[in] meta Transaction metadata.
      * @param[in] changes List of changes.
      */
-    virtual void on_event_data([[maybe_unused]] client &cli, 
-                               [[maybe_unused]] const meta_ptr &meta, 
-                               [[maybe_unused]] const std::vector<change_t> &changes) {}
+    virtual void on_update([[maybe_unused]] client &cli, 
+                           [[maybe_unused]] const meta_ptr &meta, 
+                           [[maybe_unused]] const std::vector<change_t> &changes) {}
+};
+
+/**
+ * Nplex session listener interface.
+ * 
+ * This interface provides callback methods to handle the Nplex sessions events.
+ * Unlike database data, session information is not stored locally.
+ * These callbacks are provided for informational purposes only.
+ * 
+ * Extending this interface allows you to:
+ *   - Handle a sessions list.
+ *   - Handle each new or closed session event.
+ * 
+ * Important notes:
+ *   - All these methods are executed in the event loop thread.
+ *   - Avoid using long-running tasks or blocking functions.
+ *   - Exceptions thrown in these methods will terminate the client.
+ */
+class session_listener
+{
+  public:
+
+    session_listener() = default;
+    virtual ~session_listener() = default;
 
     /**
-     * Callback invoked when the initial sessions list is received from the server.
+     * Callback invoked when a sessions list is received from the server.
      * 
      * This method is triggered by the fetch_sessions() method.
      * 
-     * The nplex-client does not track session state. This callback is purely
-     * informational; the session list is not stored or maintained locally.
-     * 
      * This function is executed in the event loop thread. Do not block it.
-    * If an exception is thrown, it is logged and ignored.
+     * If an exception is thrown, it is logged and ignored.
      *
      * @param[in] cli Nplex instance.
      * @param[in] sessions List of server active sessions.
      */
-    virtual void on_initial_sessions([[maybe_unused]] client &cli, 
-                                     [[maybe_unused]] const std::vector<session_t> &sessions) {}
+    virtual void on_session_list([[maybe_unused]] client &cli, 
+                                 [[maybe_unused]] const std::vector<session_t> &sessions) {}
 
     /**
      * Callback invoked when a session event is received from the server.
@@ -249,13 +270,13 @@ class reactor
      * This method is triggered by the fetch_sessions(true) method.
      * 
      * This function is executed in the event loop thread. Do not block it.
-    * If an exception is thrown, it is logged and ignored.
+     * If an exception is thrown, it is logged and ignored.
      * 
      * @param[in] cli Nplex instance.
      * @param[in] session Session information.
      */
-    virtual void on_event_session([[maybe_unused]] client &cli, 
-                                  [[maybe_unused]] const session_t &session) {}
+    virtual void on_session_update([[maybe_unused]] client &cli, 
+                                   [[maybe_unused]] const session_t &session) {}
 };
 
 /**
@@ -332,7 +353,7 @@ class client
     virtual client & set_logger(const std::shared_ptr<logger> &log) = 0;
 
     /**
-     * Register a lifecycle manager to handle the nplex lifecycle events.
+     * Register the connection policy to handle the Nplex connection events.
      * 
      * By default, the Nplex client will:
      *  - Try to connect to the first available server.
@@ -342,29 +363,46 @@ class client
      * This method must be called before run() and cannot be changed while running. 
      * If the client is already running, calling this method will throw an exception.
      *
-     * @param[in] mngr Lifecycle manager to handle nplex lifecycle events.
+     * @param[in] policy Connection policy to handle Nplex connection events.
      * 
      * @return Reference to the client.
      * @exception nplex_exception client-is-running.
      */
-    virtual client & set_manager(const std::shared_ptr<manager> &mngr) = 0;
+    virtual client & set_connection_policy(const std::shared_ptr<connection_policy> &policy) = 0;
 
     /**
-     * Register the reactors to handle the data events.
+     * Register the data listener to handle the data events.
      * 
      * Allows users to manage the database in a reactive way.
-     * By registering a reactor, you can handle these events and implement your 
-     * custom logic.
+     * By registering a data listener, you can handle these events and implement your 
+     * custom logic reactively.
      * 
      * This method must be called before run() and cannot be changed while running. 
      * If the client is already running, calling this method will throw an exception.
      * 
-     * @param[in] rct Reactor to handle data events.
+     * @param[in] listener Data listener to handle data events.
      * 
      * @return Reference to the client.
      * @exception nplex_exception client-is-running.
      */
-    virtual client & set_reactor(const std::shared_ptr<reactor> &rct) = 0;
+    virtual client & set_data_listener(const std::shared_ptr<data_listener> &listener) = 0;
+
+    /**
+     * Register the session listener to handle the session events.
+     * 
+     * Allows users to reactively handle session information received from the server.
+     * Unlike database data, session information is not stored locally.
+     * These callbacks are provided for informational purposes only.
+     * 
+     * This method must be called before run() and cannot be changed while running. 
+     * If the client is already running, calling this method will throw an exception.
+     * 
+     * @param[in] listener Session listener to handle session events.
+     * 
+     * @return Reference to the client.
+     * @exception nplex_exception client-is-running.
+     */
+    virtual client & set_session_listener(const std::shared_ptr<session_listener> &listener) = 0;
 
     /**
      * Set the initial revision to load.
@@ -444,7 +482,7 @@ class client
      * 
      * @param[in] enable_stream If true, the client will also receive the stream 
      *                  of session events after the initial list. This stream can 
-     *                  be read using the on_event_session() reactor method. 
+     *                  be read using the on_session_update() listener method. 
      * 
      * @return The list of active sessions at the time of the request, 
      *         or an exception if there is a problem.

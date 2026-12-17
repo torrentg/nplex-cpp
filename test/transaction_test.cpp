@@ -121,7 +121,7 @@ void basic_step_1(std::shared_ptr<transaction_test> &tx)
 
     // read an existing key
     REQUIRE(tx->read("key1"));
-    CHECK(tx->read("key1")->value()[0] == 11);
+    CHECK(tx->read("key1")->as<uint8_t>() == 11);
     CHECK(tx->read("key1")->rev() == 1);
 
     // read a non-existing key
@@ -129,22 +129,22 @@ void basic_step_1(std::shared_ptr<transaction_test> &tx)
 
     // update a key
     REQUIRE(tx->read("key2"));
-    CHECK(tx->read("key2")->value()[0] == 21);
+    CHECK(tx->read("key2")->as<uint8_t>() == 21);
     CHECK(tx->read("key2")->rev() == 1);
     CHECK_NOTHROW(tx->upsert("key2", "x"));
-    CHECK(tx->read("key2")->value()[0] == 'x');
+    CHECK(tx->read("key2")->as_string() == "x");
     CHECK(tx->read("key2")->rev() == 0);
 
     // insert a key-value
     CHECK(!tx->read("key10"));
     CHECK_NOTHROW(tx->upsert("key10", "yy"));
-    CHECK(tx->read("key10")->value()[0] == 'y');
+    CHECK(tx->read("key10")->as_string() == "yy");
     CHECK(tx->read("key10")->rev() == 0);
     CHECK(tx->upsert_if_changed("key10", "yy") == false);
 
     // delete a key
     REQUIRE(tx->read("key3"));
-    CHECK(tx->remove(gto::cstring{"key3"}));
+    CHECK(tx->remove("key3"));
     CHECK(!tx->read("key3"));
 }
 
@@ -180,12 +180,12 @@ TEST_CASE("transaction_test")
 
         // reading a read key whose value was updated externally
         REQUIRE(tx->read("key1"));
-        CHECK(tx->read("key1")->value()[0] == 13);
+        CHECK(tx->read("key1")->data()[0] == 13);
         CHECK(tx->read("key1")->rev() == 3);
 
         // reading a modified key whose value was updated externally
         REQUIRE(tx->read("key2"));
-        CHECK(tx->read("key2")->value()[0] == 'x');
+        CHECK(tx->read("key2")->data()[0] == 'x');
         CHECK(tx->read("key2")->rev() == 0);
 
         // reading a deleted key that was updated externally
@@ -193,17 +193,17 @@ TEST_CASE("transaction_test")
 
         // reading a non-read key not updated externally
         REQUIRE(tx->read("key4"));
-        CHECK(tx->read("key4")->value()[0] == 42);
+        CHECK(tx->read("key4")->data()[0] == 42);
         CHECK(tx->read("key4")->rev() == 2);
 
         // reading a non-read key updated externally
         REQUIRE(tx->read("key7"));
-        CHECK(tx->read("key7")->value()[0] == 73);
+        CHECK(tx->read("key7")->data()[0] == 73);
         CHECK(tx->read("key7")->rev() == 3);
 
         // reading a new key
         REQUIRE(tx->read("key99"));
-        CHECK(tx->read("key99")->value()[0] == 99);
+        CHECK(tx->read("key99")->data()[0] == 99);
         CHECK(tx->read("key99")->rev() == 3);
     }
 
@@ -232,12 +232,12 @@ TEST_CASE("transaction_test")
 
         // reading a read key whose value was updated externally
         REQUIRE(tx->read("key1"));
-        CHECK(tx->read("key1")->value()[0] == 11);
+        CHECK(tx->read("key1")->data()[0] == 11);
         CHECK(tx->read("key1")->rev() == 1);
 
         // reading a modified key whose value was updated externally
         REQUIRE(tx->read("key2"));
-        CHECK(tx->read("key2")->value()[0] == 'x');
+        CHECK(tx->read("key2")->data()[0] == 'x');
         CHECK(tx->read("key2")->rev() == 0);
 
         // reading a deleted key that was updated externally
@@ -245,12 +245,12 @@ TEST_CASE("transaction_test")
 
         // reading a non-read key not updated externally
         REQUIRE(tx->read("key4"));
-        CHECK(tx->read("key4")->value()[0] == 42);
+        CHECK(tx->read("key4")->data()[0] == 42);
         CHECK(tx->read("key4")->rev() == 2);
 
         // reading a non-read key updated externally
         REQUIRE(tx->read("key7"));
-        CHECK(tx->read("key7")->value()[0] == 73);
+        CHECK(tx->read("key7")->data()[0] == 73);
         CHECK(tx->read("key7")->rev() == 3);
 
         // reading a previously read non-existing key updated externally
@@ -282,12 +282,12 @@ TEST_CASE("transaction_test")
 
         // reading a read key whose value was updated externally
         REQUIRE(tx->read("key1"));
-        CHECK(tx->read("key1")->value()[0] == 11);
+        CHECK(tx->read("key1")->data()[0] == 11);
         CHECK(tx->read("key1")->rev() == 1);
 
         // reading a modified key whose value was updated externally
         REQUIRE(tx->read("key2"));
-        CHECK(tx->read("key2")->value()[0] == 'x');
+        CHECK(tx->read("key2")->data()[0] == 'x');
         CHECK(tx->read("key2")->rev() == 0);
 
         // reading a deleted key that was updated externally
@@ -295,12 +295,12 @@ TEST_CASE("transaction_test")
 
         // reading a non-read key not updated externally
         REQUIRE(tx->read("key4"));
-        CHECK(tx->read("key4")->value()[0] == 42);
+        CHECK(tx->read("key4")->data()[0] == 42);
         CHECK(tx->read("key4")->rev() == 2);
 
         // reading a non-read key updated externally
         REQUIRE(tx->read("key7"));
-        CHECK(tx->read("key7")->value()[0] == 72);
+        CHECK(tx->read("key7")->data()[0] == 72);
         CHECK(tx->read("key7")->rev() == 2);
 
         // reading a previously read non-existing key updated externally

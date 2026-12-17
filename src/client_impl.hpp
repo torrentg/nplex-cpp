@@ -123,8 +123,9 @@ class client_impl final : public client, public loggable, public std::enable_sha
     ~client_impl() override;
 
     client & set_logger(const std::shared_ptr<logger> &log) override;
-    client & set_reactor(const std::shared_ptr<reactor> &rct) override;
-    client & set_manager(const std::shared_ptr<manager> &mngr) override;
+    client & set_data_listener(const std::shared_ptr<data_listener> &listener) override;
+    client & set_session_listener(const std::shared_ptr<session_listener> &listener) override;
+    client & set_connection_policy(const std::shared_ptr<connection_policy> &policy) override;
     client & set_initial_rev(rev_t rev) override;
 
     bool is_populated() const override { return m_initialized.load(); }
@@ -162,6 +163,9 @@ class client_impl final : public client, public loggable, public std::enable_sha
   private:  // members
 
     using set_tx_t = std::set<tx_impl_ptr, tx_comparator>;
+    using data_listener_ptr = std::shared_ptr<data_listener>;
+    using session_listener_ptr = std::shared_ptr<session_listener>;
+    using connection_policy_ptr = std::shared_ptr<connection_policy>;
 
     std::atomic<user_ptr> m_user;                   //!< User data.
     store_ptr m_store;                              //!< Database content.
@@ -169,8 +173,9 @@ class client_impl final : public client, public loggable, public std::enable_sha
     client_params_t m_params;                       //!< Client params.
     rev_t m_rev0 = 0;                               //!< Initial revision.
 
-    std::shared_ptr<reactor> m_reactor;             //!< Client reactor.
-    std::shared_ptr<manager> m_manager;             //!< Lifecycle manager.
+    data_listener_ptr m_data_listener;              //!< Data listener.
+    session_listener_ptr m_session_listener;        //!< Session listener.
+    connection_policy_ptr m_connection_policy;      //!< Connection policy.
 
     std::vector<connection_ptr> m_connections;      //!< Server connections (maybe not established).
     connection *m_con = nullptr;                    //!< Current connection (established).

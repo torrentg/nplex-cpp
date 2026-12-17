@@ -7,6 +7,7 @@
 #include <memory>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <charconv>
 #include <stdexcept>
 #include <string_view>
@@ -42,61 +43,132 @@ struct meta_t
 using meta_ptr = gto::counted_ptr<const meta_t>;
 
 /**
- * Database value.
+ * Database value and its metadata.
  * 
- * Includes the value data and its metadata.
- * 
- * The syntactic-sugar methods are not used internally; they are provided
- * for convenience. Feel free to adapt or extend them as needed.
- * 
+ * Provides read-only access to the stored value and its metadata.
+ *
+ * The syntactic-sugar methods are provided for convenience and are not
+ * used internally. Feel free to adapt or extend them as needed.
+ *
  * This class is immutable.
  */
 class stored_value_t
 {
   public:  // Methods
 
-    // Constructor.
-    stored_value_t(const value_t &value, meta_ptr meta) : m_value{value}, m_meta{std::move(meta)} {}
-    stored_value_t(value_t &&value, meta_ptr meta) : m_value{std::move(value)}, m_meta{std::move(meta)} {}
+    // Constructors
+    stored_value_t(const value_t &value, meta_ptr meta) 
+        : m_value{value}, m_meta{std::move(meta)} {}
 
-    // Getters
-    const meta_ptr & meta() const { return m_meta; }
-    const value_t & value() const { return m_value; }
+    stored_value_t(value_t &&value, meta_ptr meta) 
+        : m_value{std::move(value)}, m_meta{std::move(meta)} {}
 
-    // Accessors
-    rev_t rev() const { return (m_meta ? m_meta->rev : 0); }
-    const username_t & username() const { return (m_meta ? m_meta->username : empty_username); }
-    millis_t timestamp() const { return (m_meta ? m_meta->timestamp : millis_t{0}); }
-    std::uint32_t tx_type() const { return (m_meta ? m_meta->tx_type : 0); }
-    const char * data() const { return m_value.data(); }
-    std::size_t size() const { return m_value.size(); }
+    // Metadata accessors
+    rev_t rev() const noexcept { 
+        return (m_meta ? m_meta->rev : 0);
+    }
+
+    const username_t & username() const noexcept {
+        return (m_meta ? m_meta->username : empty_username);
+    }
+
+    millis_t timestamp() const noexcept { 
+        return (m_meta ? m_meta->timestamp : millis_t{0});
+    }
+
+    std::uint32_t tx_type() const noexcept {
+        return (m_meta ? m_meta->tx_type : 0);
+    }
+
+    // Value accessors
+    std::string_view view() const noexcept {
+        return m_value.view();
+    }
+
+    const char * data() const noexcept {
+        return m_value.data();
+    }
+    std::size_t size() const noexcept {
+        return m_value.size();
+    }
 
     // Some syntactic sugar
-    std::string_view as_string() const { return m_value.view(); }
-    bool as_bool() const { return (m_value == "true" || m_value == "1"); }
-    millis_t as_millis() const { return millis_t{as_number<std::int64_t>()}; }
+    std::string_view as_string() const noexcept {
+        return m_value.view();
+    }
+
+    // Returns the value as a boolean, assuming it contains an string
+    bool as_bool() const {
+        if (m_value == "true" || m_value == "1")
+            return true;
+        if (m_value == "false" || m_value == "0")
+            return false;
+        throw std::invalid_argument("invalid boolean conversion");
+    }
+
+    bool as_bool_or(bool default_value) const {
+        try {
+            return as_bool();
+        }
+        catch (const std::invalid_argument &) {
+            return default_value;
+        }
+    }
+
+    // Returns the value as a number, assuming it contains an string
     template<typename T> 
-    T as_number() const {
+    T as_number() const
+    {
+        static_assert((std::is_integral_v<T> && !std::is_same_v<T, bool>) || std::is_floating_point_v<T>);
+
         T value{};
-        const char* begin = m_value.data();
-        const char* end = begin + m_value.size();
-        auto result = std::from_chars(begin, end, value);
-        if (result.ec != std::errc() || result.ptr != end)
+        auto sv = view();
+
+        auto result = std::from_chars(sv.data(), sv.data() + sv.size(), value);
+
+        if (result.ec != std::errc{} || result.ptr != sv.data() + sv.size())
             throw std::invalid_argument("invalid numeric conversion");
+
         return value;
     }
+
     template<typename T>
     T as_number_or(const T &default_value) const {
         try {
             return as_number<T>();
         }
-        catch (const std::exception &) {
+        catch (const std::invalid_argument &) {
+            return default_value;
+        }
+    }
+
+    // Returns the binary value as type T
+    template<typename T>
+    T as() const {
+        static_assert(std::is_trivially_copyable_v<T>);
+
+        if (size() != sizeof(T))
+            throw std::invalid_argument("invalid value size");
+
+        T result;
+        std::memcpy(&result, data(), sizeof(T));
+        return result;
+    }
+
+    template<typename T>
+    T as_or(const T &default_value) const {
+        try {
+            return as<T>();
+        }
+        catch (const std::invalid_argument &) {
             return default_value;
         }
     }
 
   private:  // Members
+
     static const username_t empty_username;
+
     value_t m_value;
     meta_ptr m_meta;
 };
@@ -105,7 +177,7 @@ class stored_value_t
 using stored_value_ptr = gto::counted_ptr<const stored_value_t>;
 
 /**
- * Struct used to report changes in the database content after an update.
+ * Struct used to report database changes after an update.
  */
 struct change_t
 {
@@ -115,15 +187,14 @@ struct change_t
         DELETE
     };
 
-    action_e action;
-    key_t key;
-    stored_value_ptr new_value;    // DELETE = nullptr
-    stored_value_ptr old_value;    // CREATE = nullptr
+    action_e action;                //!< Type of change
+    key_t key;                      //!< Key affected by the change
+    stored_value_ptr new_value;     //!< New value after the change (DELETE = nullptr)
+    stored_value_ptr old_value;     //!< Old value before the change (CREATE = nullptr)
 };
 
 /**
- * Struct used to report session information when a client connects 
- * or disconnects from the server.
+ * Struct used to report database sessions information.
  */
 struct session_t
 {
@@ -134,10 +205,10 @@ struct session_t
         DISCONNECTED
     };
 
-    std::string username;   //!< User name
-    std::string address;    //!< Peer address (host:port)
-    millis_t since;         //!< Connection start (UTC millis since epoch)
-    status_e status;        //!< Session status
+    std::string username;           //!< User name
+    std::string address;            //!< Server address (host:port)
+    millis_t since;                 //!< Connection start (UTC millis since epoch)
+    status_e status;                //!< Session status
 };
 
 } // namespace nplex

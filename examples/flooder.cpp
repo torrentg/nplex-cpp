@@ -41,14 +41,14 @@ struct config_t
 
 struct dict_entry_t
 {
-    const char *prefix;
+    const char *prefix = nullptr;
     std::vector<const char *> suffixes;
 };
 
 struct reactor_stats_t
 {
-    std::uint64_t updates  = 0;
-    std::uint64_t upd_keys = 0;
+    std::uint64_t updates   = 0;
+    std::uint64_t upd_keys  = 0;
     std::uint64_t upd_bytes = 0;
 };
 
@@ -67,11 +67,11 @@ struct slot_t
     sclock::time_point start;
 };
 
-class flooder_reactor final : public nplex::reactor
+class reactor_t final : public nplex::data_listener
 {
   public:
 
-    void on_initial_data(nplex::client &cli) override
+    void on_snapshot(nplex::client &cli) override
     {
         auto tx = cli.create_tx(nplex::transaction::isolation_e::READ_COMMITTED, true);
 
@@ -85,9 +85,9 @@ class flooder_reactor final : public nplex::reactor
         });
     }
 
-    void on_event_data(nplex::client &,
-                       const nplex::meta_ptr &,
-                       const std::vector<nplex::change_t> &changes) override
+    void on_update(nplex::client &,
+                   const nplex::meta_ptr &,
+                   const std::vector<nplex::change_t> &changes) override
     {
         std::lock_guard lock(m_mutex);
 
@@ -96,7 +96,7 @@ class flooder_reactor final : public nplex::reactor
 
         for (const auto &ch : changes) {
             if (ch.new_value)
-                m_stats.upd_bytes += ch.new_value->value().size();
+                m_stats.upd_bytes += ch.new_value->size();
         }
     }
 
@@ -184,9 +184,9 @@ static void print_help(const char *prog)
         << "  #commits   - transactions committed during the period\n"
         << "  #rejects   - transactions rejected during the period\n"
         << "  avgtime    - average tx round-trip time (microseconds)\n"
-        << "  #updates   - updates received during the period (from reactor)\n"
-        << "  #updkeys   - keys updated during the period (from reactor)\n"
-        << "  #updbytes  - data bytes updated during the period (from reactor)\n";
+        << "  #updates   - updates received during the period\n"
+        << "  #keys      - number of keys updated during the period\n"
+        << "  #bytes     - data bytes updated during the period\n";
 }
 
 static bool parse_args(int argc, char *argv[], config_t &cfg)
@@ -479,8 +479,8 @@ int main(int argc, char *argv[])
         auto log = std::make_shared<logger>(nplex::logger::log_level_e::WARN);
         cli->set_logger(log);
 
-        auto reactor = std::make_shared<flooder_reactor>();
-        cli->set_reactor(reactor);
+        auto reactor = std::make_shared<reactor_t>();
+        cli->set_data_listener(reactor);
 
         std::jthread worker([cli](std::stop_token st) {
             cli->run(std::move(st));

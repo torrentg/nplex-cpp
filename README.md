@@ -10,7 +10,7 @@ real-time change notifications, and minimal resource consumption matter.
 * **Blazing-fast reads** — Data lives in client memory; reads never hit the server.
 * **Multi-thread support** — Multiple threads can create and submit transactions concurrently.
 * **Three isolation levels** — `READ_COMMITTED`, `REPEATABLE_READ`, and `SERIALIZABLE`.
-* **Reactor pattern** — Register a reactor to receive real-time change notifications on every commit.
+* **Data listener** — Register a listener to receive real-time change notifications on every commit.
 * **ACID transactions** — Atomic, Consistent, Isolated, and Durable.
 * **Flexible connection** — Automatic reconnection and configurable timeout/back-pressure parameters.
 * **Comprehensive tests** — Unit tests, covering messaging, transactions, storage, address parsing, and more.

@@ -12,3 +12,4 @@
 * Supports environment variable configuration
   - NPLEX_USER
   - NPLEX_PASSWORD
+* Replace in-flight and unack by confirmed or responded
