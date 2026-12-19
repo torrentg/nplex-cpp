@@ -1,7 +1,7 @@
 #include "nplex-cpp/client.hpp"
-#include "logger.hpp"
+#include "policies.hpp"
+#include "loggers.hpp"
 #include <unistd.h>
-#include <stop_token>
 #include <iostream>
 #include <thread>
 
@@ -26,14 +26,13 @@ static std::string to_iso8601(std::chrono::milliseconds ms_since_epoch)
 
 static void print_database_content(const nplex::client_ptr &cli)
 {
-    std::size_t counter = 0;
     auto tx = cli->create_tx();
 
     std::cout << std::endl;
     std::cout << "Nplex database content at rev " << tx->rev() << std::endl;
     std::cout << "-------------------------------------------" << std::endl;
 
-    tx->for_each([&counter](const nplex::key_t &key, const nplex::stored_value_t &value) {
+    tx->for_each([counter = 0](const nplex::key_t &key, const nplex::stored_value_t &value) mutable {
         std::cout << ++counter << ". ";
         std::cout << key << " = " << value.as_string() << std::endl;
         std::cout << "  rev: " << value.rev() << std::endl;
@@ -80,14 +79,13 @@ static void print_active_sessions(const nplex::client_ptr &cli)
         std::cout << ++index << ". ";
         std::cout << "username: " << session.username << std::endl;
         std::cout << "  address: " << session.address << std::endl;
-        std::cout << "  since: " << to_iso8601(session.since) << std::endl;
         std::cout << "  status: " << to_str(session.status) << std::endl;
+        std::cout << "  since: " << to_iso8601(session.since) << std::endl;
     }
 }
 
 static void update_content(const nplex::client_ptr &cli)
 {
-
     auto tx = cli->create_tx(nplex::transaction::isolation_e::SERIALIZABLE, false);
 
     int num = tx->read_or("rct.gates.3.open", "0")->as_number_or<int>(42);
@@ -124,8 +122,14 @@ int main()
         auto cli = nplex::client::create(params);
 
         // Attach logger
-        auto log = std::make_shared<logger>(nplex::logger::log_level_e::INFO);
-        cli->set_logger(log);
+        auto logger = std::make_shared<nplex::simple_logger>(nplex::logger::log_level_e::INFO);
+        cli->set_logger(logger);
+
+        // Attach policy
+        auto connection_policy = std::make_shared<nplex::reconnect_policy>(3, 2000, true);
+        cli->set_connection_policy(connection_policy);
+
+        // Set the initial revision for the client (if not set loads from last revision)
         cli->set_initial_rev(140000);
 
         // Start the nplex event loop in a dedicated thread

@@ -1,4 +1,5 @@
 #include "nplex-cpp/client.hpp"
+#include "policies.hpp"
 #include "json.hpp"
 #include <csignal>
 #include <getopt.h>
@@ -185,6 +186,9 @@ int main(int argc, char *argv[])
         std::signal(SIGTERM, signal_handler);
 
         g_client = client::create(params);
+
+        auto policy = std::make_shared<nplex::reconnect_policy>(3, 2000, true);
+        g_client->set_connection_policy(policy);
 
         auto reactor = std::make_shared<watcher_reactor>(print_data, print_sessions);
         g_client->set_data_listener(reactor);

@@ -169,9 +169,9 @@ class transaction
      * @param[in] add_dependency If true, checks at commit time that the key-value pair 
      *                   was not modified. It is equivalent to call 'depends_on(key)'.
      * 
-     * @return The value associated with the key,
-     *         nullptr if not found or previously deleted.
+     * @return The value associated with the key.
      *         If the value was previously upsert, then its metadata is empty.
+     *         nullptr if not found or previously deleted.
      * 
      * @exception nplex_exception tx-not-open, or invalid-key.
      */
@@ -189,9 +189,8 @@ class transaction
      * @param[in] default_data The default data to return if the key is not found.
      * @param[in] check If true, checks at commit time that the key-value pair was not modified.
      * 
-     * @return The value associated with the key, if the value was previously upsert, 
-     *         then its metadata is empty.
-     *         If key is not found, returns the default value with empty metadata.
+     * @return The value associated with the key, if it exists.
+     *         The default value, with empty metadata, if key is not found or previously deleted.
      * 
      * @exception nplex_exception tx-not-open, or invalid-key.
      */

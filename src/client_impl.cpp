@@ -322,9 +322,22 @@ void nplex::client_impl::set_state(state_e state)
 
     m_state = state;
 
+    if (m_state == state_e::CLOSED)
+        close_cleanup();
+
+    m_cv.notify_all();
+}
+
+void nplex::client_impl::close_cleanup()
+{
+    assert(is_closed());
+    assert(m_loop_thread_id == std::this_thread::get_id());
+
+    // Removing a transaction from m_transactions may trigger a call to discard(), 
+    // which conflicts with the lock. Therefore, we move the transactions out of the
+    // container before clearing it and releasing the locks.
     decltype(m_transactions) txs;
 
-    if (m_state == state_e::CLOSED)
     {
         std::lock_guard<std::mutex> lock_transactions(m_mutex_transactions);
         std::lock_guard<std::mutex> lock_commands(m_mutex_commands);
@@ -336,7 +349,13 @@ void nplex::client_impl::set_state(state_e state)
 
     txs.clear();
 
-    m_cv.notify_all();
+    try {
+        m_connection_policy->on_connection_closed(*this);
+    } catch (const std::exception &e) {
+        log_error("Exception in on_connection_closed callback: {}", e.what());
+    } catch (...) {
+        log_error("Unknown exception in on_connection_closed callback");
+    }
 }
 
 bool nplex::client_impl::wait_for_populated(millis_t timeout)
@@ -551,6 +570,8 @@ void nplex::client_impl::on_connection_closed(connection *con)
     // Case: connection to cluster failed
     if (!m_con && are_all_connections_closed(m_connections))
     {
+        set_state(state_e::OFFLINE);
+
         log_debug("Unable to connect to any server");
 
         std::int32_t wait_time = -1;
@@ -596,24 +617,29 @@ void nplex::client_impl::on_connection_closed(connection *con)
         uv_timer_stop(&m_timer_con_lost);
     }
 
-    bool retry = false;
+    std::int32_t retry_ms = -1;
 
     try {
-        retry = m_connection_policy->on_connection_lost(*this, con->addr().str());
+        retry_ms = m_connection_policy->on_connection_lost(*this, con->addr().str());
     } catch (const std::exception &e) {
         log_error("Exception in on_connection_lost callback: {}", e.what());
-        retry = false;
+        retry_ms = -1;
     } catch (...) {
         log_error("Unknown exception in on_connection_lost callback");
-        retry = false;
+        retry_ms = -1;
     }
 
-    if (retry) {
+    if (retry_ms < 0) {
+        abort("Client closed by connection policy");
+        return;
+    }
+
+    if (retry_ms == 0) {
         try_to_connect();
         return;
     }
 
-    abort("Client closed by connection policy");
+    schedule_reconnect(static_cast<std::uint32_t>(retry_ms));
 }
 
 void nplex::client_impl::on_connection_lost()

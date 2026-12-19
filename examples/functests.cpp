@@ -1,5 +1,5 @@
 #include "nplex-cpp/client.hpp"
-#include "logger.hpp"
+#include "loggers.hpp"
 #include <cstdlib>
 #include <cstring>
 #include <getopt.h>
@@ -754,8 +754,8 @@ int main(int argc, char *argv[])
         auto cli = nplex::client::create(params);
 
         // Attach logger
-        //auto log = std::make_shared<::logger>(nplex::logger::log_level_e::WARN);
-        //cli->set_logger(log);
+        //auto logger = std::make_shared<nplex::simple_logger>(nplex::logger::log_level_e::WARN);
+        //cli->set_logger(logger);
 
         // Start event loop
         std::jthread worker([cli](std::stop_token st) {

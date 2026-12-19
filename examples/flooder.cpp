@@ -1,5 +1,5 @@
 #include "nplex-cpp/client.hpp"
-#include "logger.hpp"
+#include "loggers.hpp"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -476,8 +476,8 @@ int main(int argc, char *argv[])
 
         auto cli = nplex::client::create(params);
 
-        auto log = std::make_shared<logger>(nplex::logger::log_level_e::WARN);
-        cli->set_logger(log);
+        auto logger = std::make_shared<nplex::simple_logger>(nplex::logger::log_level_e::WARN);
+        cli->set_logger(logger);
 
         auto reactor = std::make_shared<reactor_t>();
         cli->set_data_listener(reactor);

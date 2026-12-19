@@ -119,7 +119,7 @@ class connection_policy
     virtual ~connection_policy() = default;
 
     /**
-     * Callback invoked when a connection to server is established.
+     * Callback invoked when client authentication succeeds.
      * 
      * This method is called just after a successful login. At this point, 
      * the client is connected to the server, but the data‑retrieval 
@@ -131,13 +131,13 @@ class connection_policy
      * @param[in] cli Nplex instance.
      * @param[in] server Server identifier (host:port).
      */
-    virtual void on_connection_established([[maybe_unused]] client &cli, 
-                                           [[maybe_unused]] const std::string &server) {}
+    virtual void on_connection_established([[maybe_unused]] client &cli, [[maybe_unused]] const std::string &server) {}
 
     /**
-     * Callback invoked when an established connection to server is lost.
+     * Callback invoked when the connection to the server is lost.
      * 
-     * It returns true to try to reconnect, or false to close the nplex client.
+     * It returns the number of milliseconds to wait before attempting a reconnection. 
+     * If the return value is negative terminates the client.
      * 
      * This function is executed in the event loop thread. Do not block it.
      * If an exception is thrown, the client will terminate.
@@ -145,16 +145,16 @@ class connection_policy
      * @param[in] cli Nplex instance.
      * @param[in] server Server identifier (host:port). 
      * 
-     * @return true = try to reconnect,
-     *         false = close nplex. 
+     * @return Number of milliseconds to wait before attempting a reconnection.
+     *         If 0, attempts to reconnect immediately.
+     *         If negative, terminates the client.
      */
-    virtual bool on_connection_lost([[maybe_unused]] client &cli, 
-                                    [[maybe_unused]] const std::string &server) {
-        return false;
+    virtual std::int32_t on_connection_lost([[maybe_unused]] client &cli, [[maybe_unused]] const std::string &server) {
+        return -1;
     }
 
     /**
-     * Callback invoked when nplex is not able to connect to any server.
+     * Callback invoked when the client fails to connect to any server.
      * 
      * It returns the number of milliseconds to wait before attempting a reconnection. 
      * If the return value is negative terminates the client.
@@ -165,11 +165,20 @@ class connection_policy
      * @param[in] cli Nplex instance.
      * 
      * @return Number of milliseconds to wait before attempting a reconnection.
+     *         If 0, attempts to reconnect immediately.
      *         If negative, terminates the client.
      */
     virtual std::int32_t on_connection_failed([[maybe_unused]] client &cli) {
         return -1;
     }
+
+    /**
+     * @brief Called when the client connection is permanently closed.
+     *
+     * This callback is purely informational and is invoked only once,
+     * when the client stops connecting or reconnecting.
+     */
+    virtual void on_connection_closed([[maybe_unused]] client &cli) {}
 };
 
 /**
@@ -323,6 +332,13 @@ class client
 
     /**
      * Client factory.
+     * 
+     * The server list, username and password are mandatory parameters.
+     * All other parameters are optional.
+     * 
+     * If params.username is empty, try to get it from the NPLEX_USER environment variable.
+     * If params.password is empty, try to get it from the NPLEX_PASSWORD environment variable.
+     * If either parameter is still empty after this, an exception is thrown.
      * 
      * @param[in] params Connection parameters.
      * 

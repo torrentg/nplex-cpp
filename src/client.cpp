@@ -10,13 +10,29 @@ static nplex::client_params_t convert_params(const nplex::params_t &params)
     nplex::client_params_t ret;
 
     if (params.username.empty())
-        throw nplex::nplex_exception("user not found");
+    {
+        auto *nplex_user = std::getenv("NPLEX_USER");
+
+        if (!nplex_user || !*nplex_user)
+            throw nplex::nplex_exception("user not found");
+
+        ret.username = std::string{nplex_user};
+    }
+    else 
+        ret.username = params.username;
 
     if (params.password.empty())
-        throw nplex::nplex_exception("password not found");
+    {
+        auto *nplex_pswd = std::getenv("NPLEX_PASSWORD");
 
-    ret.username = params.username;
-    ret.password = params.password;
+        if (!nplex_pswd || !*nplex_pswd)
+            throw nplex::nplex_exception("password not found");
+
+        ret.password = std::string{nplex_pswd};
+    }
+    else 
+        ret.password = params.password;
+
     ret.max_active_txs = (params.max_active_txs == 0 ? UINT32_MAX : params.max_active_txs);
 
     if (params.servers.empty())
